@@ -173,10 +173,25 @@ export interface AdminNotification extends ApiRecord {
   notification_id: number;
   type: string;
   message: string;
-  reference_id: number | null;
+  business_id: string | null;
+  business_name: string | null;
+  reference_type: string;
+  reference_id: string | null;
   is_read: boolean;
   created_at: string;
   updated_at: string;
+}
+
+export interface AdminNotificationPage {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: AdminNotification[];
+}
+
+export interface AdminNotificationFilters {
+  is_read?: boolean;
+  type?: string;
 }
 
 export interface CurrentAdminUser extends ApiRecord {
@@ -641,10 +656,11 @@ export const adminApi = {
     );
   },
 
-  async getMyNotifications(page = 1) {
-    return apiRequest<{ count: number; next: string | null; previous: string | null; results: AdminNotification[] }>(
-      `/notification/?page=${page}`,
-    );
+  async getMyNotifications(page = 1, filters: AdminNotificationFilters = {}) {
+    const params = new URLSearchParams({ page: String(page) });
+    if (filters.is_read !== undefined) params.set("is_read", String(filters.is_read));
+    if (filters.type) params.set("type", filters.type);
+    return apiRequest<AdminNotificationPage>(`/notification/?${params.toString()}`);
   },
 
   getUnreadNotificationCount() {
