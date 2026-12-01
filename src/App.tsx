@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   BrowserRouter,
   Navigate,
@@ -8,9 +7,7 @@ import {
   useNavigate,
 } from "react-router-dom";
 
-import { AdminBottomNav } from "./components/admin/AdminBottomNav";
-import AdminTopbar from "./components/admin/AdminTopbar";
-import { AdminSidebar } from "./components/admin/AdminSidebar";
+import AdminLayout from "./components/layout/AdminLayout";
 import { AdminDashboard } from "./pages/AdminDashboard";
 import AdminForm from "./components/AdminForm";
 import AdminLoginPage from "./pages/auth/AdminLoginPage";
@@ -115,9 +112,6 @@ const PAGE_INFO: Record<string, { title: string; breadcrumb?: string }> = {
 };
 
 function Layout() {
-  const [open, setOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -176,29 +170,12 @@ function Layout() {
   ].includes(location.pathname);
   return (
     <AdminAccessGate>
-      <div
-        className={`admin-shell ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}
+      <AdminLayout
+        currentPath={location.pathname}
+        onLogout={handleLogout}
+        roleLabel={isSuperAdmin() ? "Super Admin" : "Admin"}
+        title={page.title}
       >
-        <AdminSidebar
-          isOpen={open}
-          onClose={() => setOpen(false)}
-          currentPath={location.pathname}
-          isCollapsed={sidebarCollapsed}
-          onToggleCollapse={() =>
-            setSidebarCollapsed((collapsed) => !collapsed)
-          }
-        />
-
-        <AdminTopbar
-          onMenuClick={() => setOpen(true)}
-          onLogout={handleLogout}
-          title={page.title}
-          roleLabel={isSuperAdmin() ? "Super Admin" : "Admin"}
-        />
-
-        <div className="admin-topbar-spacer" />
-
-        <div className="admin-page-content">
           <Routes>
             <Route path="/" element={<AdminDashboard />} />
             <Route path="/dashboard" element={<AdminDashboard />} />
@@ -301,10 +278,7 @@ function Layout() {
               element={<Navigate to="/admin/dashboard" replace />}
             />
           </Routes>
-        </div>
-
-        <AdminBottomNav currentPath={location.pathname} />
-      </div>
+      </AdminLayout>
     </AdminAccessGate>
   );
 }
