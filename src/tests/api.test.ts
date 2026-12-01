@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, apiRequest, unwrapList } from "../services/api";
 import { adminLogin } from "../services/adminAuthService";
 import { adminApi } from "../services/adminApi";
@@ -11,11 +11,26 @@ import {
 
 const fetchPath = (callIndex: number) =>
   new URL(String(vi.mocked(fetch).mock.calls[callIndex][0])).pathname;
+const jwtPayloads = new Map<string, string>();
+
+function jwt(tokenType: "access" | "refresh", marker = "default") {
+  const claims = { token_type: tokenType, marker };
+  const payload = btoa(JSON.stringify(claims)).replace(/=/g, "");
+  const paddedPayload = payload.padEnd(Math.ceil(payload.length / 4) * 4, "=");
+  jwtPayloads.set(paddedPayload, JSON.stringify(claims));
+  return `header.${payload}.signature`;
+}
 
 describe("apiRequest", () => {
   beforeEach(() => {
     localStorage.clear();
     vi.stubGlobal("fetch", vi.fn());
+    jwtPayloads.clear();
+    vi.stubGlobal("atob", (payload: string) => jwtPayloads.get(payload) ?? "");
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it("constructs the API URL, sends JSON and bearer auth, and parses a response", async () => {
@@ -53,6 +68,45 @@ describe("apiRequest", () => {
     expect(new Headers(init?.headers).get("Authorization")).toBe(
       "Bearer fallback-token",
     );
+  });
+
+  it("refreshes an expired JWT once and retries with the new access token", async () => {
+    const expiredAccess = jwt("access", "expired");
+    const refresh = jwt("refresh");
+    const newAccess = jwt("access", "renewed");
+    localStorage.setItem("access", expiredAccess);
+    localStorage.setItem("refresh", refresh);
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(new Response(JSON.stringify({ detail: "Expired" }), { status: 401 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ access: newAccess }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+
+    await expect(apiRequest("/admin/profile/")).resolves.toEqual({ ok: true });
+
+    const calls = vi.mocked(fetch).mock.calls;
+    expect(calls).toHaveLength(3);
+    expect(new Headers(calls[0][1]?.headers).get("Authorization")).toBe(`Bearer ${expiredAccess}`);
+    expect(new URL(String(calls[1][0])).pathname).toBe("/api/auth/token/refresh/");
+    expect(JSON.parse(String(calls[1][1]?.body))).toEqual({ refresh });
+    expect(new Headers(calls[1][1]?.headers).has("Authorization")).toBe(false);
+    expect(new Headers(calls[2][1]?.headers).get("Authorization")).toBe(`Bearer ${newAccess}`);
+    expect(localStorage.getItem("access")).toBe(newAccess);
+    expect(localStorage.getItem("refresh")).toBe(refresh);
+  });
+
+  it("does not retry or discard session data when refresh fails", async () => {
+    const expiredAccess = jwt("access", "expired");
+    const refresh = jwt("refresh");
+    localStorage.setItem("access", expiredAccess);
+    localStorage.setItem("refresh", refresh);
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(new Response(JSON.stringify({ detail: "Expired" }), { status: 401 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ detail: "Refresh expired" }), { status: 401 }));
+
+    await expect(apiRequest("/admin/profile/")).rejects.toMatchObject({ status: 401 });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(localStorage.getItem("access")).toBe(expiredAccess);
+    expect(localStorage.getItem("refresh")).toBe(refresh);
   });
 
   it("normalizes a configured API URL that already includes the /api prefix", async () => {

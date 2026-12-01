@@ -1,5 +1,5 @@
 /* Pawdigree admin design tokens. Keep brand values and scales centralized. */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;500;600;700&display=swap');
 
 :root {
   /* Brand palette */
@@ -24,8 +24,8 @@
   --border: rgba(44, 48, 47, 0.12);
 
   /* Typography */
-  --font-heading: "Poppins", system-ui, sans-serif;
-  --font-body: "Inter", system-ui, sans-serif;
+  --font-heading: "Fredoka", system-ui, sans-serif;
+  --font-body: "Nunito", system-ui, sans-serif;
 
   /* 8px spacing scale */
   --space-1: 8px;

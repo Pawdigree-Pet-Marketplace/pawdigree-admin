@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { FormEvent } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ActionButton } from "../components/common/ActionButton";
 import { AdminPageHeader } from "../components/common/AdminPageHeader";
@@ -16,101 +17,218 @@ import { SearchFilterBar } from "../components/common/SearchFilterBar";
 import { StatCard } from "../components/common/StatCard";
 import { StatusBadge } from "../components/common/StatusBadge";
 
-describe("admin shared UI components", () => {
-  it("provides consistent button variants, loading state, and labelled actions", () => {
-    render(
-      <>
-        <Button variant="secondary">Cancel</Button>
-        <Button loading>Saving</Button>
-        <ActionButton tone="approve" icon={<span>✓</span>}>Approve</ActionButton>
-        <ActionButton tone="reject">Reject</ActionButton>
-      </>,
-    );
+describe("Button", () => {
+  it("defaults to a non-submit button and forwards native attributes", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
+    const onClick = vi.fn();
+    render(<form onSubmit={onSubmit}><Button onClick={onClick} className="custom">Save</Button></form>);
 
-    expect(screen.getByRole("button", { name: "Cancel" })).toHaveClass("admin-button--secondary");
+    const button = screen.getByRole("button", { name: "Save" });
+    expect(button).toHaveAttribute("type", "button");
+    expect(button).toHaveClass("admin-button--primary", "custom");
+    await user.click(button);
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it.each(["primary", "secondary", "danger", "ghost"] as const)("supports the %s variant", (variant) => {
+    render(<Button variant={variant}>Action</Button>);
+    expect(screen.getByRole("button", { name: "Action" })).toHaveClass(`admin-button--${variant}`);
+  });
+
+  it("disables while loading and exposes its busy state", () => {
+    render(<Button loading>Saving</Button>);
     expect(screen.getByRole("button", { name: "Saving" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Saving" })).toHaveAttribute("aria-busy", "true");
-    expect(screen.getByRole("button", { name: /Approve/ })).toHaveClass("admin-action-button--approve");
-    expect(screen.getByRole("button", { name: "Reject" })).toHaveClass("admin-action-button--reject");
   });
 
-  it("renders a labelled page header and status badge", () => {
-    render(
-      <>
-        <AdminPageHeader title="Adoption Applications" breadcrumb="Admin / Marketplace" description="Review applications" />
-        <StatusBadge tone="warning">Pending</StatusBadge>
-      </>,
-    );
+  it("respects disabled and an explicit button type", () => {
+    render(<Button type="submit" disabled>Submit</Button>);
+    expect(screen.getByRole("button", { name: "Submit" })).toHaveAttribute("type", "submit");
+    expect(screen.getByRole("button", { name: "Submit" })).toBeDisabled();
+  });
+});
 
-    expect(screen.getByRole("heading", { name: "Adoption Applications", level: 1 })).toBeInTheDocument();
+describe("ActionButton", () => {
+  it.each(["approve", "reject", "neutral"] as const)("renders a labelled %s action", (tone) => {
+    render(<ActionButton tone={tone} icon={<span>icon</span>}>Continue</ActionButton>);
+    const button = screen.getByRole("button", { name: "Continue" });
+    expect(button).toHaveClass(`admin-action-button--${tone}`);
+    expect(within(button).getByText("icon").parentElement).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("passes loading, disabled, and click behavior through", async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(<ActionButton tone="approve" loading onClick={onClick}>Approve</ActionButton>);
+    const button = screen.getByRole("button", { name: "Approve" });
+    expect(button).toBeDisabled();
+    await user.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+});
+
+describe("StatusBadge and AdminPageHeader", () => {
+  it.each(["success", "warning", "danger", "info", "neutral"] as const)("supports the %s status tone", (tone) => {
+    render(<StatusBadge tone={tone}>Current</StatusBadge>);
+    expect(screen.getByText("Current")).toHaveClass(`admin-status-badge--${tone}`);
+  });
+
+  it("defaults status badges to neutral", () => {
+    render(<StatusBadge>Pending</StatusBadge>);
+    expect(screen.getByText("Pending")).toHaveClass("admin-status-badge--neutral");
+  });
+
+  it("renders optional page header content and actions", () => {
+    render(<AdminPageHeader title="Applications" breadcrumb="Admin / Marketplace" description="Review applications" actions={<button type="button">Export</button>} />);
+    expect(screen.getByRole("heading", { name: "Applications", level: 1 })).toBeInTheDocument();
     expect(screen.getByText("Admin / Marketplace")).toBeInTheDocument();
-    expect(screen.getByText("Pending")).toHaveClass("admin-status-badge--warning");
+    expect(screen.getByText("Review applications")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Export" })).toBeInTheDocument();
   });
 
-  it("keeps a data table keyboard reachable and labelled", () => {
-    render(
-      <AdminTable label="Applications" minWidth={720}>
-        <thead><tr><th scope="col">Applicant</th></tr></thead>
-        <tbody><tr><td>Sam</td></tr></tbody>
-      </AdminTable>,
-    );
+  it("omits optional header elements when they are not supplied", () => {
+    const { container } = render(<AdminPageHeader title="Overview" />);
+    expect(screen.getByRole("heading", { name: "Overview" })).toBeInTheDocument();
+    expect(container.querySelector(".admin-page-header__breadcrumb")).not.toBeInTheDocument();
+    expect(container.querySelector(".admin-page-header__description")).not.toBeInTheDocument();
+    expect(container.querySelector(".admin-page-header__actions")).not.toBeInTheDocument();
+  });
+});
 
+describe("AdminTable and Pagination", () => {
+  it("provides an accessible horizontal-scroll region and applies table props", () => {
+    render(<AdminTable label="Applications" minWidth={720} className="compact" data-testid="applications"><thead><tr><th scope="col">Applicant</th></tr></thead><tbody><tr><td>Sam</td></tr></tbody></AdminTable>);
     expect(screen.getByRole("region", { name: "Applications" })).toHaveAttribute("tabindex", "0");
+    expect(screen.getByRole("table")).toHaveClass("admin-table", "compact");
     expect(screen.getByRole("table")).toHaveStyle({ minWidth: "720px" });
+    expect(screen.getByRole("columnheader", { name: "Applicant" })).toBeInTheDocument();
   });
 
-  it("provides accessible pagination and disables unavailable directions", async () => {
+  it("preserves caller styles when no minimum width is requested", () => {
+    render(<AdminTable label="Users" style={{ width: "50%" }}><tbody><tr><td>Jo</td></tr></tbody></AdminTable>);
+    expect(screen.getByRole("table")).toHaveStyle({ width: "50%" });
+    expect(screen.getByRole("table")).not.toHaveStyle({ minWidth: "720px" });
+  });
+
+  it("changes page and disables unavailable directions", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
-    render(<Pagination page={2} totalPages={4} onChange={onChange} />);
-
+    const { rerender } = render(<Pagination page={1} totalPages={3} onChange={onChange} />);
+    expect(screen.getByRole("button", { name: "Previous page" })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Next page" }));
-    expect(onChange).toHaveBeenCalledWith(3);
-    expect(screen.getByText("Page 2 of 4")).toBeInTheDocument();
+    expect(onChange).toHaveBeenCalledWith(2);
+
+    rerender(<Pagination page={3} totalPages={3} onChange={onChange} />);
+    expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
+    expect(screen.getByText("Page 3 of 3")).toBeInTheDocument();
   });
 
-  it("connects form labels and validation messages to the control", () => {
-    render(
-      <FormField id="reason" label="Rejection reason" error="Enter a reason" required>
-        {(attributes) => <textarea {...attributes} />}
-      </FormField>,
-    );
+  it("respects disabled pagination and hides when there is one page", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { rerender } = render(<Pagination page={2} totalPages={4} onChange={onChange} disabled />);
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+    expect(onChange).not.toHaveBeenCalled();
+    rerender(<Pagination page={1} totalPages={1} onChange={onChange} />);
+    expect(screen.queryByRole("navigation", { name: "Pagination" })).not.toBeInTheDocument();
+  });
+});
 
-    expect(screen.getByLabelText("Rejection reason *")).toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByLabelText("Rejection reason *")).toHaveAttribute("aria-describedby", "reason-error");
+describe("FormField", () => {
+  it("connects the label, required semantics, hint and control", () => {
+    render(<FormField id="email" label="Email" hint="Use your work address" required>{(attributes) => <input type="email" {...attributes} />}</FormField>);
+    const input = screen.getByLabelText("Email *");
+    expect(input).toHaveAttribute("id", "email");
+    expect(input).toBeRequired();
+    expect(input).toHaveAttribute("aria-describedby", "email-hint");
+    expect(screen.getByText("Use your work address")).toHaveAttribute("id", "email-hint");
+  });
+
+  it("associates validation errors and lets the error replace the hint description", () => {
+    render(<FormField id="reason" label="Reason" hint="Optional guidance" error="Enter a reason">{(attributes) => <textarea {...attributes} />}</FormField>);
+    const field = screen.getByLabelText("Reason");
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(field).toHaveAttribute("aria-describedby", "reason-error");
+    expect(field).not.toBeRequired();
     expect(screen.getByRole("alert")).toHaveTextContent("Enter a reason");
+    expect(screen.queryByText("Optional guidance")).not.toBeInTheDocument();
   });
+});
 
-  it("renders feedback states and the flexible search/filter slot", () => {
-    render(
-      <>
-        <LoadingState label="Loading applications" />
-        <ErrorState message="Unable to load applications" />
-        <EmptyState title="No applications" message="Check back later." />
-        <SearchFilterBar><button type="button">Filter</button></SearchFilterBar>
-        <StatCard label="Pending" value={3} />
-      </>,
-    );
-
+describe("feedback and content components", () => {
+  it("renders loading, error, empty and search/filter states accessibly", () => {
+    render(<><LoadingState label="Loading applications" /><ErrorState message="Unable to load" /><EmptyState title="No applications" message="Check back later" icon={<span>paw</span>}><button type="button">Refresh</button></EmptyState><SearchFilterBar><button type="button">Filter</button></SearchFilterBar></>);
     expect(screen.getByRole("status", { name: "Loading applications" })).toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent("Unable to load applications");
-    expect(screen.getByText("No applications")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Unable to load");
+    expect(screen.getByRole("status", { name: "No applications" })).toHaveTextContent("Check back later");
+    expect(screen.getByText("paw").parentElement).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByRole("button", { name: "Refresh" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Filter" })).toBeInTheDocument();
-    expect(screen.getByText("3")).toBeInTheDocument();
   });
 
-  it("supports controlled modal and confirmation states", async () => {
+  it("renders stat card values, optional icon and detail", () => {
+    const { rerender } = render(<StatCard label="Pending" value={3} icon={<span>chart</span>} detail="Awaiting review" />);
+    expect(screen.getByText("Pending")).toBeInTheDocument();
+    expect(screen.getByText("3")).toHaveClass("admin-stat-card__value");
+    expect(screen.getByText("Awaiting review")).toBeInTheDocument();
+    expect(screen.getByText("chart").parentElement).toHaveAttribute("aria-hidden", "true");
+    rerender(<StatCard label="Active" value="—" />);
+    expect(screen.getByText("—")).toBeInTheDocument();
+    expect(screen.queryByText("Awaiting review")).not.toBeInTheDocument();
+  });
+});
+
+describe("Modal and ConfirmDialog", () => {
+  it("renders no dialog while closed and labels an open dialog", () => {
+    const { rerender } = render(<Modal open={false} title="Details">Hidden</Modal>);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    rerender(<Modal open title="Details"><p>Visible content</p></Modal>);
+    expect(screen.getByRole("dialog", { name: "Details" })).toHaveAttribute("aria-modal", "true");
+    expect(screen.getByText("Visible content")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Close dialog" })).not.toBeInTheDocument();
+  });
+
+  it("only closes from the backdrop when explicitly enabled", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    const { rerender, container } = render(<Modal open title="Details" onClose={onClose}>Body</Modal>);
+    await user.click(container.querySelector(".admin-modal-backdrop")!);
+    expect(onClose).not.toHaveBeenCalled();
+    rerender(<Modal open title="Details" onClose={onClose} closeOnBackdrop>Body</Modal>);
+    await user.click(container.querySelector(".admin-modal-backdrop")!);
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("supports close button and optional footer", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<Modal open title="Details" onClose={onClose} footer={<button type="button">Done</button>}>Body</Modal>);
+    await user.click(screen.getByRole("button", { name: "Close dialog" }));
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
+  });
+
+  it.each(["approve", "reject"] as const)("confirms a %s action and allows cancellation", async (tone) => {
     const user = userEvent.setup();
     const onCancel = vi.fn();
     const onConfirm = vi.fn();
-    const { rerender } = render(<Modal open={false} title="Details"><p>Hidden content</p></Modal>);
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-
-    rerender(<ConfirmDialog open title="Reject listing" message="Confirm rejection?" confirmLabel="Reject" onConfirm={onConfirm} onCancel={onCancel} />);
-    expect(screen.getByRole("dialog", { name: "Reject listing" })).toBeInTheDocument();
+    const { rerender } = render(<ConfirmDialog open title="Confirm change" message="Proceed?" confirmLabel="Confirm" tone={tone} onConfirm={onConfirm} onCancel={onCancel} />);
+    expect(screen.getByRole("dialog", { name: "Confirm change" })).toHaveTextContent("Proceed?");
+    expect(screen.getByRole("button", { name: "Confirm" })).toHaveClass(`admin-action-button--${tone}`);
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onCancel).toHaveBeenCalledOnce();
-    await user.click(screen.getByRole("button", { name: "Reject" }));
+    await user.click(screen.getByRole("button", { name: "Confirm" }));
     expect(onConfirm).toHaveBeenCalledOnce();
+    rerender(<ConfirmDialog open={false} title="Confirm change" message="Proceed?" confirmLabel="Confirm" onConfirm={onConfirm} onCancel={onCancel} />);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("disables confirmation and cancellation while busy", () => {
+    render(<ConfirmDialog open title="Delete record" message="This cannot be undone." confirmLabel="Delete" busy onConfirm={vi.fn()} onCancel={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Delete" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Delete" })).toHaveAttribute("aria-busy", "true");
   });
 });
