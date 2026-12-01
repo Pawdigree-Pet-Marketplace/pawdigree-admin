@@ -1,0 +1,236 @@
+
+.merchandise-page {
+  min-width: 0;
+}
+
+.merchandise-card {
+  overflow: hidden;
+}
+
+.merchandise-toolbar {
+  justify-content: flex-start;
+}
+
+.merchandise-toolbar .admin-management-search {
+  width: min(100%, 420px);
+}
+
+.merchandise-status-tabs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 24px 18px;
+  overflow-x: auto;
+}
+
+.merchandise-status-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  flex: 0 0 auto;
+  min-height: 39px;
+  padding: 8px 14px;
+  border: 1px solid #e5e9e6;
+  border-radius: 8px;
+  background: #fff;
+  color: #555f5b;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.merchandise-status-tab:hover {
+  border-color: #216c68;
+  color: #216c68;
+}
+
+.merchandise-status-tab.is-selected {
+  border-color: #216c68;
+  background: #eaf4f2;
+  color: #216c68;
+}
+
+.merchandise-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 20px;
+  background: #f0f2f0;
+  color: #59635f;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.merchandise-status-tab.is-selected .merchandise-tab-count {
+  background: #216c68;
+  color: #fff;
+}
+
+.merchandise-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.merchandise-table {
+  width: 100%;
+  min-width: 980px;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+
+.merchandise-table th,
+.merchandise-table td {
+  padding: 15px 16px;
+  vertical-align: middle;
+}
+
+.merchandise-table th {
+  white-space: nowrap;
+}
+
+.merchandise-table th:first-child,
+.merchandise-table td:first-child {
+  padding-left: 24px;
+}
+
+.merchandise-table th:last-child,
+.merchandise-table td:last-child {
+  padding-right: 24px;
+}
+
+.merchandise-product-column {
+  min-width: 220px;
+  max-width: 300px;
+}
+
+.merchandise-product-column .admin-person-cell {
+  min-width: 0;
+}
+
+.merchandise-product-column .admin-person-cell > div {
+  min-width: 0;
+}
+
+.merchandise-product-column .admin-person-cell strong {
+  display: block;
+  overflow: hidden;
+  max-width: 260px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.merchandise-product-column .admin-person-cell span {
+  display: block;
+  overflow: hidden;
+  max-width: 260px;
+  margin-top: 4px;
+  color: #7b8580;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.merchandise-number-cell {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.merchandise-status-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 115px;
+}
+
+.merchandise-status {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 25px;
+  padding: 4px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.merchandise-status--pending {
+  background: #fff3df;
+  color: #98600b;
+}
+
+.merchandise-status--approved {
+  background: #e7f5ed;
+  color: #237347;
+}
+
+.merchandise-status--rejected {
+  background: #fdebea;
+  color: #b33b36;
+}
+
+.merchandise-rejection-reason {
+  display: block;
+  max-width: 180px;
+  overflow: hidden;
+  color: #9a5a55;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.merchandise-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 145px;
+}
+
+.merchandise-actions .admin-row-action {
+  flex: 0 0 auto;
+  margin-right: 0;
+}
+
+.merchandise-actions .admin-row-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.merchandise-approve-action {
+  color: #237347;
+}
+
+.merchandise-reject-action {
+  color: #b33b36;
+}
+
+@media (max-width: 700px) {
+  .merchandise-status-tabs {
+    padding-right: 15px;
+    padding-left: 15px;
+  }
+
+  .merchandise-table th,
+  .merchandise-table td {
+    padding: 13px 12px;
+  }
+
+  .merchandise-table th:first-child,
+  .merchandise-table td:first-child {
+    padding-left: 15px;
+  }
+
+  .merchandise-table th:last-child,
+  .merchandise-table td:last-child {
+    padding-right: 15px;
+  }
+}
