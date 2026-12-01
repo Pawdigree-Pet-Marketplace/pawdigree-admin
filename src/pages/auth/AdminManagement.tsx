@@ -199,9 +199,6 @@ export default function AdminManagement() {
     <main className="admin-management-page">
       <section className="admin-management-heading">
         <div>
-          <p className="admin-management-breadcrumb">
-            Admin / User Management / Admin Management
-          </p>
           <h1>Admin Management</h1>
           <p className="admin-management-description">
             Manage administrator accounts and their profile information.

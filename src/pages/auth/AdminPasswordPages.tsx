@@ -150,7 +150,7 @@ export function ChangeAdminPasswordPage() {
   }
 
   return <main className="admin-management-page">
-    <section className="admin-management-heading"><div><p className="admin-management-breadcrumb">Admin / Settings / Security</p><h1>Change password</h1><p className="admin-management-description">For your security, you’ll be signed out after changing your password.</p></div></section>
+    <section className="admin-management-heading"><div><h1>Change password</h1><p className="admin-management-description">For your security, you’ll be signed out after changing your password.</p></div></section>
     <section className="admin-password-settings-card">
       <form className="password-flow-form" onSubmit={submit}>
         <PasswordInputField id="current-password" label="Current password" value={currentPassword} onChange={setCurrentPassword} autoComplete="current-password" />

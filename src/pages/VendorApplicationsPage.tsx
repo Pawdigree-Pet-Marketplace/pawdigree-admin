@@ -424,7 +424,6 @@ export function VendorApplicationsPage() {
     <section className="vendor-applications-page">
       <AdminPageHeader
         title="Vendor Applications"
-        breadcrumb="Administration / Vendor Management"
         description="Review vendor applications, verify documents, and manage vendor approval status."
       />
 

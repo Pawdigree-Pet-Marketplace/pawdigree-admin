@@ -77,7 +77,6 @@ export function AdoptionApplicationsPage() {
     <section className="adoption-applications-page">
       <AdminPageHeader
         title="Adoption Applications"
-        breadcrumb="Admin / Marketplace Operations"
         description="Review applications for pets across the marketplace."
         actions={<Button variant="secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={16} aria-hidden="true" />{loading ? "Loading…" : "Refresh"}</Button>}
       />

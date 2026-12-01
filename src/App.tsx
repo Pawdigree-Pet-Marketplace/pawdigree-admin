@@ -40,22 +40,18 @@ import {
   SetAdminPasswordPage,
 } from "./pages/auth/AdminPasswordPages";
 
-const PAGE_INFO: Record<string, { title: string; breadcrumb?: string }> = {
+const PAGE_INFO: Record<string, { title: string }> = {
   "/": {
     title: "Admin Dashboard",
-    breadcrumb: "Admin / Dashboard",
   },
   "/dashboard": {
     title: "Admin Dashboard",
-    breadcrumb: "Admin / Dashboard",
   },
   "/admin": {
     title: "Admin Dashboard",
-    breadcrumb: "Admin / Dashboard",
   },
   "/admin/dashboard": {
     title: "Admin Dashboard",
-    breadcrumb: "Admin / Dashboard",
   },
   "/admin-form": {
     title: "Admin Management",
@@ -65,44 +61,34 @@ const PAGE_INFO: Record<string, { title: string; breadcrumb?: string }> = {
   "/admin/vendors/list": { title: "Vendors" },
   "/admin/vendors": {
     title: "Vendor Applications",
-    breadcrumb: "Admin / Vendors",
   },
   "/admin/listings/categories": {
     title: "Categories Management",
-    breadcrumb: "Admin / Listings / Categories",
   },
   "/admin/listings/approval": {
     title: "Pet Management",
-    breadcrumb: "Admin / Marketplace / Pet Management",
   },
   "/admin/listings/pets": {
     title: "Pet Management",
-    breadcrumb: "Admin / Marketplace / Pet Management",
   },
   "/admin/listings/merch": { title: "Merchandise" },
   "/admin/orders": {
     title: "Orders Management",
-    breadcrumb: "Admin / Orders",
   },
   "/admin/audit": {
     title: "Audit Logs",
-    breadcrumb: "Admin / Platform Administration / Audit Logs",
   },
   "/admin/bookings": {
     title: "Bookings",
-    breadcrumb: "Admin / Marketplace / Bookings",
   },
   "/admin/analytics": {
     title: "Analytics",
-    breadcrumb: "Admin / Insights / Analytics",
   },
   "/admin/reports": {
     title: "Platform Reports",
-    breadcrumb: "Admin / Insights / Platform Reports",
   },
   "/admin/reviews": {
     title: "Reviews & Reports",
-    breadcrumb: "Admin / Trust & Support / Reports",
   },
   "/admin/listings/services": { title: "Services" },
   "/admin/adoptions": { title: "Adoption Applications" },

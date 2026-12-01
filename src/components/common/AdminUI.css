@@ -35,9 +35,8 @@
 .admin-status-badge--info { background: var(--teal-light); color: var(--teal-dark); }
 .admin-status-badge--neutral { background: var(--sand); color: var(--gray); }
 
-.admin-page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
+.admin-page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-2); }
 .admin-page-header__copy { min-width: 0; }
-.admin-page-header__breadcrumb { margin: 0 0 6px; color: var(--gray); font-size: 12px; }
 .admin-page-header__title { margin: 0; color: var(--ink); font-size: clamp(24px, 2.4vw, 32px); line-height: 1.2; }
 .admin-page-header__description { margin: 8px 0 0; color: var(--gray); font-size: 14px; line-height: 1.5; }
 .admin-page-header__actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-1); }

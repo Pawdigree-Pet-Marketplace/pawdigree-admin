@@ -81,9 +81,9 @@ describe("StatusBadge and AdminPageHeader", () => {
   });
 
   it("renders optional page header content and actions", () => {
-    render(<AdminPageHeader title="Applications" breadcrumb="Admin / Marketplace" description="Review applications" actions={<button type="button">Export</button>} />);
+    const { container } = render(<AdminPageHeader title="Applications" description="Review applications" actions={<button type="button">Export</button>} />);
     expect(screen.getByRole("heading", { name: "Applications", level: 1 })).toBeInTheDocument();
-    expect(screen.getByText("Admin / Marketplace")).toBeInTheDocument();
+    expect(container.querySelector(".admin-page-header__breadcrumb")).not.toBeInTheDocument();
     expect(screen.getByText("Review applications")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Export" })).toBeInTheDocument();
   });
@@ -107,9 +107,10 @@ describe("AdminTable and Pagination", () => {
   });
 
   it("preserves caller styles when no minimum width is requested", () => {
-    render(<AdminTable label="Users" style={{ width: "50%" }}><tbody><tr><td>Jo</td></tr></tbody></AdminTable>);
+    render(<AdminTable label="Users" wrapperClassName="users-table-scroll" style={{ width: "50%" }}><tbody><tr><td>Jo</td></tr></tbody></AdminTable>);
     expect(screen.getByRole("table")).toHaveStyle({ width: "50%" });
     expect(screen.getByRole("table")).not.toHaveStyle({ minWidth: "720px" });
+    expect(screen.getByRole("region", { name: "Users" })).toHaveClass("users-table-scroll");
   });
 
   it("changes page and disables unavailable directions", async () => {
