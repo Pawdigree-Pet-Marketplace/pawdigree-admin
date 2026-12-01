@@ -1,0 +1,52 @@
+/* Pawdigree admin design tokens. Keep brand values and scales centralized. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap');
+
+:root {
+  /* Brand palette */
+  --teal: #216C68;
+  --teal-dark: #1A5451;
+  --teal-light: #E7F1F0;
+  --coral: #FB8665;
+  --coral-dark: #DC7659;
+  --coral-light: #FEEBE3;
+  --coral-lighter: #f9f0ec;
+  --charcoal: #2C302F;
+  --ink: #2C302F;
+  --cream: #F7F3E8;
+  --gray: #6F7371;
+  --sand: #F3F0EA;
+  --paper: #FBFAF7;
+  --white: #FFFFFF;
+  --coral-tint: #FFE9E2;
+  --coral-soft: #FDCDBD;
+  --success: #2F8F5B;
+  --success-tint: #E3F4EA;
+  --border: rgba(44, 48, 47, 0.12);
+
+  /* Typography */
+  --font-heading: "Poppins", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+
+  /* 8px spacing scale */
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-6: 48px;
+  --space-8: 64px;
+  --space-10: 80px;
+  --space-12: 96px;
+
+  /* Shared surface tokens */
+  --radius-sm: 8px;
+  --radius-control: 12px;
+  --radius-card: 16px;
+  --radius-dialog: 20px;
+  --radius-pill: 999px;
+  --shadow-card: 0 8px 24px rgba(44, 48, 47, 0.06);
+  --shadow-dialog: 0 20px 70px rgba(0, 0, 0, 0.2);
+
+  /* Breakpoint convention: 380px compact phone, 600px phone, 768px tablet,
+     1024px navigation switch, 1200px wide desktop. Use literal media values. */
+}
