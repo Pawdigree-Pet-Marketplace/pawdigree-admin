@@ -1,0 +1,19 @@
+.adoption-applications-page { display: grid; min-width: 0; gap: var(--space-2); }
+.adoption-applications-card { min-width: 0; padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--white); box-shadow: var(--shadow-card); }
+.adoption-applications-card__heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); }
+.adoption-applications-card__heading h2 { margin: 0; color: var(--ink); font: 700 20px/1.25 var(--font-heading); }
+.adoption-applications-card__heading p { margin: 6px 0 0; color: var(--gray); font-size: 13px; }
+.adoption-applications-table th { white-space: nowrap; }
+.adoption-applications-table__person, .adoption-applications-table__actions { display: flex; align-items: center; gap: 8px; }
+.adoption-applications-table__person { min-width: 150px; flex-direction: column; align-items: flex-start; gap: 3px; }
+.adoption-applications-table__person span, .adoption-applications-table__secondary { display: block; color: var(--gray); font-size: 12px; line-height: 1.4; }
+.adoption-applications-table__actions { flex-wrap: wrap; }
+.adoption-applications-dialog__summary { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 0 0 16px; color: var(--ink); }
+.adoption-applications-dialog__summary span { color: var(--gray); }
+.adoption-applications-dialog__message { max-height: 180px; overflow: auto; margin: 0 0 18px; padding: 14px; border-radius: var(--radius-control); background: var(--sand); color: var(--ink); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (max-width: 700px) {
+  .adoption-applications-card { padding: 12px; }
+  .adoption-applications-table__actions { align-items: stretch; flex-direction: column; }
+  .adoption-applications-table__actions .admin-button { width: 100%; }
+}
