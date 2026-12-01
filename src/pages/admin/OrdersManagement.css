@@ -3,7 +3,7 @@
   width: 100%;
   max-width: 1500px;
   margin: 0 auto;
-  padding: 28px 24px 140px;
+  padding: 0;
   color: var(--ink, #2c302f);
   font-family: inherit;
 }
@@ -439,22 +439,6 @@
 .orders-status-other {
   background: #f0f1f0;
   color: #6b736e;
-}
-
-.orders-view-button {
-  padding: 7px 12px;
-  border: 1px solid #dce6e1;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #216c68;
-  font-size: 0.76rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.orders-view-button:hover {
-  border-color: #216c68;
-  background: #f0f7f5;
 }
 
 /* Empty/loading states */

@@ -5,6 +5,7 @@ import {
   ArrowDownUp,
   CheckCircle2,
   Clock3,
+  Eye,
   Package,
   PawPrint,
   RefreshCw,
@@ -14,6 +15,15 @@ import {
   X,
 } from "lucide-react";
 import { ApiError } from "../../services/api";
+import { AdminPageHeader } from "../../components/common/AdminPageHeader";
+import { AdminTable } from "../../components/common/AdminTable";
+import { Button } from "../../components/common/Button";
+import { IconActionButton } from "../../components/common/IconActionButton";
+import { EmptyState } from "../../components/common/EmptyState";
+import { ErrorState } from "../../components/common/ErrorState";
+import { LoadingState } from "../../components/common/LoadingState";
+import { SearchFilterBar } from "../../components/common/SearchFilterBar";
+import { StatusBadge } from "../../components/common/StatusBadge";
 import { ordersApi, type AdminOrder } from "../../services/ordersApi";
 import "./OrdersManagement.css";
 
@@ -448,36 +458,17 @@ useEffect(() => {
   };
 
   return (
-    <div className="orders-page">
-      <div className="orders-page-header">
-        <div>
-          <span className="orders-eyebrow">OPERATIONS</span>
-          <h1>Orders Management</h1>
-          <p>
-            Monitor, review and manage customer orders across Pawdigree.
-          </p>
-        </div>
-
-        <button
-          className="orders-refresh-button"
-          onClick={() => void loadOrders(true)}
-          disabled={refreshing || loading}
-        >
-          <RefreshCw size={17} className={refreshing ? "orders-spin" : ""} />
-          {refreshing ? "Refreshing..." : "Refresh"}
-        </button>
-      </div>
+    <section className="orders-page">
+      <AdminPageHeader title="Orders Management" description="Monitor, review and manage customer orders across Pawdigree." actions={<Button variant="secondary" onClick={() => void loadOrders(true)} disabled={refreshing || loading}><RefreshCw size={17} className={refreshing ? "orders-spin" : ""} />{refreshing ? "Refreshing…" : "Refresh"}</Button>} />
 
       {error && (
-        <div className="orders-alert" role="alert">
+        <ErrorState message={error}>
           <div>
             <strong>Unable to complete request</strong>
             <p>{error}</p>
           </div>
-          <button onClick={() => setError("")} aria-label="Dismiss error">
-            <X size={18} />
-          </button>
-        </div>
+          <Button variant="ghost" onClick={() => setError("")} aria-label="Dismiss error"><X size={18} /></Button>
+        </ErrorState>
       )}
 
       <div className="orders-stat-grid">
@@ -545,6 +536,7 @@ useEffect(() => {
           })}
         </div>
 
+        <SearchFilterBar>
         <div className="orders-toolbar">
           <div className="orders-search">
             <Search size={18} />
@@ -572,13 +564,9 @@ useEffect(() => {
             </select>
           </div>
 
-          <button
-            className="orders-clear-button"
-            onClick={clearFilters}
-          >
-            Clear filters
-          </button>
+          <Button variant="secondary" onClick={clearFilters}>Clear filters</Button>
         </div>
+        </SearchFilterBar>
 
         <div className="orders-table-summary">
           <span>
@@ -590,40 +578,15 @@ useEffect(() => {
           )}
         </div>
 
-        <div className="orders-table-wrap">
-          <table className="orders-table">
+        {loading ? <LoadingState label="Loading orders…" /> : filteredOrders.length === 0 ? <EmptyState title="No orders found" message="Try changing your search or filters." icon={<Package size={28} />} /> : <AdminTable label="Orders" minWidth={1050} className="orders-table">
             <thead>
               <tr>
-                <th>Order</th>
-                <th>Type</th>
-                <th>Customer</th>
-                <th>Vendor</th>
-                <th>Amount</th>
-                <th>Date</th>
-                <th>Status</th>
-                <th>Action</th>
+                <th scope="col">Order</th><th scope="col">Type</th><th scope="col">Customer</th><th scope="col">Vendor</th><th scope="col">Amount</th><th scope="col">Date</th><th scope="col">Status</th><th scope="col">Action</th>
               </tr>
             </thead>
 
             <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={8} className="orders-empty-cell">
-                    <RefreshCw size={20} className="orders-spin" />
-                    <span>Loading orders...</span>
-                  </td>
-                </tr>
-              ) : filteredOrders.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="orders-empty-cell">
-                    <Package size={28} />
-                    <strong>No orders found</strong>
-                    <span>
-                      Try changing your search or filters.
-                    </span>
-                  </td>
-                </tr>
-              ) : (
+              {
                 filteredOrders.map((order) => (
                   <tr key={order.id}>
                     <td>
@@ -649,27 +612,21 @@ useEffect(() => {
                     <td>{formatDate(order.date)}</td>
 
                     <td>
-                      <span
-                        className={`orders-status ${getStatusClass(order.status)}`}
-                      >
-                        {readableStatus(order.status)}
-                      </span>
+                      <StatusBadge tone={getStatusClass(order.status).includes("completed") ? "success" : getStatusClass(order.status).includes("pending") ? "warning" : getStatusClass(order.status).includes("cancelled") ? "danger" : "neutral"}>{readableStatus(order.status)}</StatusBadge>
                     </td>
 
                     <td>
-                      <button
-                        className="orders-view-button"
+                      <IconActionButton
+                        icon={<Eye size={16} />}
+                        label={`View order ${order.reference}`}
+                        visibleLabel="View"
                         onClick={() => setSelectedOrder(order)}
-                      >
-                        View
-                      </button>
+                      />
                     </td>
                   </tr>
-                ))
-              )}
+                ))}
             </tbody>
-          </table>
-        </div>
+        </AdminTable>}
       </div>
 
       {selectedOrder && (
@@ -784,7 +741,7 @@ useEffect(() => {
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }
 

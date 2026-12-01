@@ -14,6 +14,14 @@ import {
   type ManagedUser,
   type ManagedUserStatus,
 } from "../../services/adminApi";
+import { AdminPageHeader } from "../../components/common/AdminPageHeader";
+import { AdminTable } from "../../components/common/AdminTable";
+import { Button } from "../../components/common/Button";
+import { EmptyState } from "../../components/common/EmptyState";
+import { ErrorState } from "../../components/common/ErrorState";
+import { LoadingState } from "../../components/common/LoadingState";
+import { SearchFilterBar } from "../../components/common/SearchFilterBar";
+import { StatusBadge } from "../../components/common/StatusBadge";
 import "./UserManagement.css";
 
 type UserListResponse = {
@@ -231,26 +239,8 @@ export default function UserManagement() {
   };
 
   return (
-    <main className="user-management-page">
-      <header className="user-management-header">
-        <div>
-          <p className="user-management-eyebrow">PLATFORM ADMINISTRATION</p>
-          <h1>User Management</h1>
-          <p className="user-management-description">
-            View registered users and manage their platform access.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          className="user-management-refresh"
-          onClick={() => void loadUsers()}
-          disabled={loading}
-        >
-          <RefreshCw size={17} />
-          Refresh
-        </button>
-      </header>
+    <section className="user-management-page">
+      <AdminPageHeader title="User Management" description="View registered users and manage their platform access." actions={<Button variant="secondary" onClick={() => void loadUsers()} disabled={loading}><RefreshCw size={17} />Refresh</Button>} />
 
       <section className="user-management-summary">
         <div className="user-management-summary-icon">
@@ -271,10 +261,7 @@ export default function UserManagement() {
       </section>
 
       {error && (
-        <div className="user-management-alert user-management-error">
-          <AlertTriangle size={18} />
-          {error}
-        </div>
+        <ErrorState message={error}><AlertTriangle size={18} /></ErrorState>
       )}
 
       {success && (
@@ -288,6 +275,7 @@ export default function UserManagement() {
       )}
 
       <section className="user-management-panel">
+        <SearchFilterBar>
         <div className="user-management-toolbar">
           <label className="user-management-search">
             <Search size={18} />
@@ -324,33 +312,17 @@ export default function UserManagement() {
             <option value="suspended">Suspended</option>
           </select>
         </div>
+        </SearchFilterBar>
 
-        <div className="user-management-table-wrap">
-          <table className="user-management-table">
+        {loading ? <LoadingState label="Loading users…" /> : users.length === 0 ? <EmptyState title="No users found" message="Try changing your search or filters." /> : <AdminTable label="Managed users" minWidth={900} className="user-management-table">
             <thead>
               <tr>
-                <th>User</th>
-                <th>Email</th>
-                <th>Role</th>
-                <th>Status</th>
-                <th>Account actions</th>
+                <th scope="col">User</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Account actions</th>
               </tr>
             </thead>
 
             <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={5} className="user-management-empty">
-                    Loading users...
-                  </td>
-                </tr>
-              ) : users.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="user-management-empty">
-                    No users found. Try changing your search or filters.
-                  </td>
-                </tr>
-              ) : (
+              {
                 users.map((user, index) => {
                   const currentStatus = getUserStatus(user);
                   const id = getUserId(user);
@@ -378,62 +350,56 @@ export default function UserManagement() {
                       </td>
 
                       <td>
-                        <span
-                          className={`user-management-status status-${currentStatus}`}
-                        >
-                          {currentStatus}
-                        </span>
+                        <StatusBadge tone={currentStatus === "active" ? "success" : currentStatus === "suspended" ? "danger" : "neutral"}>{currentStatus}</StatusBadge>
                       </td>
 
                       <td>
                         <div className="user-management-actions">
                           {currentStatus !== "active" && (
-                            <button
-                              type="button"
-                              className="user-action-button action-activate"
+                            <Button
+                              className="user-action-button"
+                              variant="primary"
                               onClick={() =>
                                 void changeUserStatus(user, "activate")
                               }
                             >
                               <CheckCircle size={15} />
                               Activate
-                            </button>
+                            </Button>
                           )}
 
                           {currentStatus === "active" && (
-                            <button
-                              type="button"
-                              className="user-action-button action-deactivate"
+                            <Button
+                              className="user-action-button"
+                              variant="danger"
                               onClick={() =>
                                 void changeUserStatus(user, "deactivate")
                               }
                             >
                               <Ban size={15} />
                               Deactivate
-                            </button>
+                            </Button>
                           )}
 
                           {currentStatus !== "suspended" && (
-                            <button
-                              type="button"
-                              className="user-action-button action-suspend"
+                            <Button
+                              className="user-action-button"
+                              variant="danger"
                               onClick={() =>
                                 void changeUserStatus(user, "suspend")
                               }
                             >
                               <AlertTriangle size={15} />
                               Suspend
-                            </button>
+                            </Button>
                           )}
                         </div>
                       </td>
                     </tr>
                   );
-                })
-              )}
+                })}
             </tbody>
-          </table>
-        </div>
+        </AdminTable>}
 
         <footer className="user-management-pagination">
           <span>
@@ -460,6 +426,6 @@ export default function UserManagement() {
           </div>
         </footer>
       </section>
-    </main>
+    </section>
   );
 }

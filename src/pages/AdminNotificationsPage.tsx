@@ -1,15 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Bell, CheckCheck, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import { Bell, CheckCheck, RefreshCw } from "lucide-react";
 import { adminApi, type AdminNotification } from "../services/adminApi";
 import { ApiError } from "../services/api";
+import { AdminPageHeader } from "../components/common/AdminPageHeader";
+import { Button } from "../components/common/Button";
+import { EmptyState } from "../components/common/EmptyState";
+import { ErrorState } from "../components/common/ErrorState";
+import { LoadingState } from "../components/common/LoadingState";
+import { Pagination } from "../components/common/Pagination";
 import "./auth/AdminManagement.css";
 
 export function AdminNotificationsPage() {
   const [items, setItems] = useState<AdminNotification[]>([]);
   const [page, setPage] = useState(1);
   const [hasNext, setHasNext] = useState(false);
-  const [hasPrevious, setHasPrevious] = useState(false);
   const [unread, setUnread] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -23,7 +28,6 @@ export function AdminNotificationsPage() {
       ]);
       setItems(response.results);
       setHasNext(Boolean(response.next));
-      setHasPrevious(Boolean(response.previous));
       setUnread(count.unread);
     } catch (cause) {
       setError(cause instanceof ApiError ? cause.message : "Could not load notifications.");
@@ -59,12 +63,12 @@ export function AdminNotificationsPage() {
     }
   }
 
-  return <main className="admin-management-page">
-    <section className="admin-management-heading"><div><p className="admin-management-breadcrumb">Admin / Personal</p><h1>Notifications</h1><p className="admin-management-description">Your account has {unread} unread notifications.</p></div><div className="admin-notification-actions"><button type="button" className="admin-refresh-button" onClick={() => void load()} disabled={loading}><RefreshCw size={16} /> {loading ? "Loading…" : "Refresh"}</button><button type="button" className="admin-refresh-button" onClick={() => void markAllRead()} disabled={unread === 0}><CheckCheck size={16} /> Mark all read</button></div></section>
-    {error && <div className="login-error" role="alert">{error}</div>}
+  return <section className="admin-management-page">
+    <AdminPageHeader title="Notifications" description={`Your account has ${unread} unread notifications.`} actions={<><Button variant="secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={16} />{loading ? "Loading…" : "Refresh"}</Button><Button variant="secondary" onClick={() => void markAllRead()} disabled={unread === 0}><CheckCheck size={16} />Mark all read</Button></>} />
+    {error && <ErrorState message={error} />}
     <section className="admin-management-table-card"><div className="admin-table-heading"><div><h2>Recent notifications</h2><p>These are notifications for the signed-in account only.</p></div></div>
-      {loading ? <div className="admin-notification-state">Loading notifications…</div> : items.length === 0 ? <div className="admin-notification-state"><Bell size={24} /><strong>No notifications</strong></div> : <ul className="admin-notification-list">{items.map((item) => <li key={item.notification_id} className={item.is_read ? "is-read" : "is-unread"}><div><span className="admin-notification-type">{item.type.replaceAll("_", " ")}</span><p>{item.message}</p><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString()}</time>{item.type === "LISTING_PENDING" && item.reference_id != null && <Link to="/admin/listings/pets" onClick={() => { if (!item.is_read) void markRead(item); }}>Open listing queue</Link>}</div>{!item.is_read && <button type="button" className="admin-refresh-button" onClick={() => void markRead(item)}>Mark read</button>}</li>)}</ul>}
-      <div className="admin-table-footer admin-directory-footer"><span>Page {page}</span><div className="admin-pagination"><button type="button" onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={!hasPrevious || loading}><ChevronLeft size={17} />Previous</button><button type="button" onClick={() => setPage((value) => value + 1)} disabled={!hasNext || loading}>Next<ChevronRight size={17} /></button></div></div>
+      {loading ? <LoadingState label="Loading notifications…" /> : items.length === 0 ? <EmptyState title="No notifications" icon={<Bell size={24} />} /> : <ul className="admin-notification-list">{items.map((item) => <li key={item.notification_id} className={item.is_read ? "is-read" : "is-unread"}><div><span className="admin-notification-type">{item.type.replaceAll("_", " ")}</span><p>{item.message}</p><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString()}</time>{item.type === "LISTING_PENDING" && item.reference_id != null && <Link to="/admin/listings/pets" onClick={() => { if (!item.is_read) void markRead(item); }}>Open listing queue</Link>}</div>{!item.is_read && <Button variant="secondary" onClick={() => void markRead(item)}>Mark read</Button>}</li>)}</ul>}
+      <Pagination page={page} totalPages={Math.max(page, page + (hasNext ? 1 : 0))} onChange={setPage} disabled={loading} />
     </section>
-  </main>;
+  </section>;
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { Check, ChevronDown, Eye, Flag, RefreshCw, X } from "lucide-react";
+import { Check, ChevronDown, Eye, Flag, RefreshCw, Trash2, X } from "lucide-react";
 import {
   adminApi,
   type Paged,
@@ -7,6 +7,13 @@ import {
   type ReportStatus,
 } from "../../services/adminApi";
 import { ApiError } from "../../services/api";
+import { Modal } from "../../components/common/Modal";
+import { FormField } from "../../components/common/FormField";
+import { Button } from "../../components/common/Button";
+import { IconActionButton } from "../../components/common/IconActionButton";
+import { AdminTable } from "../../components/common/AdminTable";
+import { AdminPageHeader } from "../../components/common/AdminPageHeader";
+import { StatusBadge } from "../../components/common/StatusBadge";
 import "./ReviewsManagement.css";
 
 const PAGE_SIZE = 20;
@@ -100,11 +107,12 @@ const normalizeReport = (raw: RawReport): Report => ({
   status: first(raw, ["status"]).toUpperCase(),
   reason: first(raw, ["reason", "report_reason"]).toUpperCase(),
   itemType: first(raw, [
+    "reported_item_type",
     "item_type",
     "reported_type",
     "content_type",
   ]).toUpperCase(),
-  itemId: first(raw, ["item_id", "reference_id", "object_id"]),
+  itemId: first(raw, ["reported_item_id", "item_id", "reference_id", "object_id"]),
   itemTitle: first(raw, ["item_title", "item_name", "reported_item", "title"]),
   details: first(raw, ["description", "details", "message", "comment"]),
   reporter: first(raw, [
@@ -282,6 +290,8 @@ export function ReviewsManagement() {
   const [reloadKey, setReloadKey] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
   const [selected, setSelected] = useState<Report | null>(null);
+  const [removing, setRemoving] = useState<Report | null>(null);
+  const [removalReason, setRemovalReason] = useState("");
   const [detailResult, setDetailResult] = useState<DetailResult | null>(null);
   const [workingId, setWorkingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
@@ -297,7 +307,7 @@ export function ReviewsManagement() {
         page,
         page_size: PAGE_SIZE,
         status: statusFilter === "all" ? undefined : statusFilter,
-        item_type: typeFilter === "all" ? undefined : typeFilter,
+        reported_item_type: typeFilter === "all" ? undefined : typeFilter,
       })
       .then((data) => {
         if (!cancelled) setResult({ key: queryKey, data });
@@ -396,34 +406,41 @@ export function ReviewsManagement() {
       )
     )
       return;
-    void runAction(
-      report.id,
-      () => adminApi.removeReportedItem(report.id),
-      `The reported ${label} was removed.`,
-    );
+    setRemovalReason("");
+    setRemoving(report);
+  };
+
+  const confirmRemoveReported = () => {
+    if (!removing || !removalReason.trim()) return;
+    const report = removing;
+    const label = typeLabel(report.itemType).toLowerCase();
+    setRemoving(null);
+    void runAction(report.id, () => adminApi.removeReportedItem(report.id, removalReason.trim()), `The reported ${label} was removed.`);
   };
 
   const renderActions = (report: Report) => {
     if (report.status !== "PENDING") return null;
     return (
       <>
-        <button
+        <Button
           type="button"
-          className="rv-btn-secondary rv-action"
+          variant="secondary"
           disabled={workingId === report.id}
           onClick={() => dismissReport(report)}
         >
           Dismiss
-        </button>
+        </Button>
         {report.itemType !== "GENERAL" && (
-          <button
+          <Button
             type="button"
-            className="rv-btn-reject"
+            variant="danger"
+            title="Remove reported content"
             disabled={workingId === report.id}
             onClick={() => removeReported(report)}
           >
+            <Trash2 size={16} aria-hidden="true" />
             Remove
-          </button>
+          </Button>
         )}
       </>
     );
@@ -431,16 +448,7 @@ export function ReviewsManagement() {
 
   return (
     <section className="rv-page">
-      <div className="rv-intro">
-        <div>
-          <span className="rv-eyebrow">TRUST AND SUPPORT</span>
-          <h2>Reviews &amp; Reports</h2>
-          <p>
-            Review what people flag, then dismiss the report or remove the
-            review or listing.
-          </p>
-        </div>
-      </div>
+      <AdminPageHeader title="Reviews & Reports" description="Review what people flag, then dismiss the report or remove the review or listing." />
 
       {notice && (
         <div className="rv-success" role="status">
@@ -535,8 +543,7 @@ export function ReviewsManagement() {
             </span>
           </div>
         ) : (
-          <div className="rv-table-wrap">
-            <table className="rv-table">
+          <AdminTable label="Platform reports" minWidth={1000} className="rv-table">
               <thead>
                 <tr>
                   <th>Report</th>
@@ -564,30 +571,20 @@ export function ReviewsManagement() {
                     <td>{report.reporter || "—"}</td>
                     <td>{formatDate(report.createdAt)}</td>
                     <td>
-                      <span
-                        className={`rv-status is-${report.status.toLowerCase()}`}
-                      >
+                        <StatusBadge tone={report.status === "RESOLVED" ? "success" : report.status === "PENDING" ? "warning" : "neutral"}>
                         {statusLabel(report.status)}
-                      </span>
+                      </StatusBadge>
                     </td>
                     <td>
                       <div className="rv-actions">
                         {renderActions(report)}
-                        <button
-                          type="button"
-                          className="rv-icon-btn"
-                          onClick={() => setSelected(report)}
-                          aria-label={`View report #${report.id}`}
-                        >
-                          <Eye size={16} />
-                        </button>
+                        <IconActionButton icon={<Eye size={16} />} label={`View report #${report.id}`} onClick={() => setSelected(report)} />
                       </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+          </AdminTable>
         )}
       </div>
 
@@ -653,11 +650,9 @@ export function ReviewsManagement() {
               <div>
                 <dt>Status</dt>
                 <dd>
-                  <span
-                    className={`rv-status is-${shown.status.toLowerCase()}`}
-                  >
+                    <StatusBadge tone={shown.status === "RESOLVED" ? "success" : shown.status === "PENDING" ? "warning" : "neutral"}>
                     {statusLabel(shown.status)}
-                  </span>
+                  </StatusBadge>
                 </dd>
               </div>
               <div>
@@ -716,6 +711,14 @@ export function ReviewsManagement() {
           </div>
         </div>
       )}
+      <Modal open={Boolean(removing)} title="Remove reported content" onClose={() => setRemoving(null)} footer={<><Button variant="danger" onClick={confirmRemoveReported} disabled={!removalReason.trim()}>Confirm removal</Button><Button variant="secondary" onClick={() => setRemoving(null)}>Cancel</Button></>}>
+        {removing && <>
+          <p>Provide a reason for removing the reported {typeLabel(removing.itemType).toLowerCase()}. This reason is recorded with the moderation action.</p>
+          <FormField id="reported-content-removal-reason" label="Removal reason" required hint="This action hides the reported content and resolves the report.">
+            {(attributes) => <textarea {...attributes} rows={4} maxLength={2000} value={removalReason} onChange={(event) => setRemovalReason(event.target.value)} />}
+          </FormField>
+        </>}
+      </Modal>
     </section>
   );
 }

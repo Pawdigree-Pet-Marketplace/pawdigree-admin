@@ -2,7 +2,7 @@
   width: 100%;
   padding: 24px;
   color: #2c302f;
-  font-family: "Nunito", sans-serif;
+  font-family: var(--font-body);
 }
 
 .analytics-page-header {
@@ -22,7 +22,7 @@
 
 .analytics-page-header h1 {
   margin: 6px 0;
-  font-family: "Fredoka", sans-serif;
+  font-family: var(--font-heading);
   font-size: 30px;
   color: #2c302f;
 }
@@ -125,7 +125,7 @@
 
 .analytics-section-heading h2 {
   margin: 0 0 5px;
-  font-family: "Fredoka", sans-serif;
+  font-family: var(--font-heading);
   font-size: 21px;
   color: #2c302f;
 }
@@ -241,7 +241,7 @@
 .analytics-chart-heading h3 {
   margin: 0 0 5px;
   color: #2c302f;
-  font-family: "Fredoka", sans-serif;
+  font-family: var(--font-heading);
   font-size: 17px;
 }
 

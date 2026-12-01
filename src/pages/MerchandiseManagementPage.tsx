@@ -9,11 +9,11 @@ import {
 import {
   Check,
   Pencil,
+  Ban,
   Plus,
   RefreshCw,
   Search,
   Store,
-  Trash2,
   X,
 } from "lucide-react";
 
@@ -24,9 +24,20 @@ import {
   type VendorApplicationApi,
 } from "../services/adminApi";
 import { ApiError } from "../services/api";
+import { AdminPageHeader } from "../components/common/AdminPageHeader";
+import { AdminTable } from "../components/common/AdminTable";
+import { ActionButton } from "../components/common/ActionButton";
+import { Button } from "../components/common/Button";
+import { IconActionButton } from "../components/common/IconActionButton";
+import { EmptyState } from "../components/common/EmptyState";
+import { ErrorState } from "../components/common/ErrorState";
+import { LoadingState } from "../components/common/LoadingState";
+import { SearchFilterBar } from "../components/common/SearchFilterBar";
+import { StatusBadge } from "../components/common/StatusBadge";
 
 import "./auth/AdminManagement.css";
 import "./AccountPages.css";
+import "./MerchandiseManagementPage.css";
 
 type ProductDraft = {
   business: string;
@@ -328,48 +339,10 @@ export function MerchandiseManagementPage() {
   }
 
   return (
-    <main className="admin-management-page">
-      <section className="admin-management-heading">
-        <div>
-          <p className="admin-management-breadcrumb">
-            Admin / Marketplace Management
-          </p>
+    <section className="admin-management-page">
+      <AdminPageHeader title="Merchandise" description="View and manage products across approved vendor businesses." actions={<><Button variant="secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={16} /> Refresh</Button><Button onClick={openCreate} disabled={!businesses.length || !categories.length}><Plus size={17} /> Add product</Button></>} />
 
-          <h1>Merchandise</h1>
-
-          <p className="admin-management-description">
-            View and manage products across approved vendor businesses.
-          </p>
-        </div>
-
-        <div className="admin-notification-actions">
-          <button
-            type="button"
-            className="admin-refresh-button"
-            onClick={() => void load()}
-            disabled={loading}
-          >
-            <RefreshCw size={16} />
-            Refresh
-          </button>
-
-          <button
-            type="button"
-            className="admin-add-button"
-            onClick={openCreate}
-            disabled={!businesses.length || !categories.length}
-          >
-            <Plus size={17} />
-            Add product
-          </button>
-        </div>
-      </section>
-
-      {error && (
-        <div className="login-error" role="alert">
-          {error}
-        </div>
-      )}
+      {error && <ErrorState message={error} />}
 
       <section className="admin-management-table-card">
         <div className="admin-table-heading">
@@ -381,6 +354,7 @@ export function MerchandiseManagementPage() {
         </div>
 
         <div className="admin-table-toolbar">
+          <SearchFilterBar>
           <label className="admin-management-search">
             <Search size={18} />
 
@@ -392,50 +366,34 @@ export function MerchandiseManagementPage() {
               onChange={(event) => setQuery(event.target.value)}
             />
           </label>
+          </SearchFilterBar>
         </div>
 
-        <div className="admin-management-table-wrapper">
-          <table className="admin-management-table">
-            <thead>
+        {loading ? <LoadingState label="Loading merchandise…" /> : visibleProducts.length === 0 ? <EmptyState title={query ? "No matching products" : "No products found"} message="Products are managed by the marketplace products API." icon={<Store size={24} />} /> : (
+          <AdminTable label="Marketplace products" wrapperClassName="merchandise-table-scroll" className="admin-management-table merchandise-table">
+            <colgroup>
+              <col className="merchandise-column-product" />
+              <col className="merchandise-column-business" />
+              <col className="merchandise-column-category" />
+              <col className="merchandise-column-price" />
+              <col className="merchandise-column-stock" />
+              <col className="merchandise-column-status" />
+              <col className="merchandise-column-actions" />
+            </colgroup>
+            <thead className="merchandise-table__head">
               <tr>
-                <th>Product</th>
-                <th>Business</th>
-                <th>Category</th>
-                <th>Price</th>
-                <th>Stock</th>
-                <th>Status</th>
-                <th>Actions</th>
+                <th scope="col">Product</th>
+                <th scope="col">Business</th>
+                <th scope="col">Category</th>
+                <th scope="col">Price</th>
+                <th scope="col">Stock</th>
+                <th scope="col">Status</th>
+                <th scope="col">Actions</th>
               </tr>
             </thead>
 
             <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={7} className="admin-empty-cell">
-                    Loading products…
-                  </td>
-                </tr>
-              ) : visibleProducts.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="admin-empty-cell">
-                    <div className="admin-empty-state">
-                      <span className="admin-empty-icon">
-                        <Store size={24} />
-                      </span>
-
-                      <h3>
-                        {query
-                          ? "No matching products"
-                          : "No products found"}
-                      </h3>
-
-                      <p>
-                        Products are managed by the marketplace products API.
-                      </p>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
+              {
                 visibleProducts.map((product) => {
                   const isPending = pendingIds.has(product.id);
 
@@ -447,7 +405,7 @@ export function MerchandiseManagementPage() {
 
                   return (
                     <tr key={product.id}>
-                      <td>
+                      <td data-label="Product">
                         <div className="admin-person-cell">
                           <div>
                             <strong>{product.name}</strong>
@@ -458,32 +416,24 @@ export function MerchandiseManagementPage() {
                         </div>
                       </td>
 
-                      <td>
+                      <td data-label="Business">
                         {businessNames.get(String(product.business)) ||
                           `Business #${product.business}`}
                       </td>
 
-                      <td>
+                      <td data-label="Category">
                         {categories.find(
                           (category) =>
                             Number(category.id) === product.category,
                         )?.name || `Category #${product.category}`}
                       </td>
 
-                      <td>{product.price}</td>
+                      <td data-label="Price">{product.price}</td>
 
-                      <td>{product.stock_quantity}</td>
+                      <td data-label="Stock">{product.stock_quantity}</td>
 
-                      <td>
-                        <span
-                          className={`admin-status-label ${
-                            product.approved
-                              ? "is-active"
-                              : "is-inactive"
-                          }`}
-                        >
-                          {status}
-                        </span>
+                      <td data-label="Status">
+                        <StatusBadge tone={product.approved ? "success" : product.rejection_reason ? "danger" : "warning"}>{status}</StatusBadge>
 
                         {product.rejection_reason && (
                           <small title={product.rejection_reason}>
@@ -492,75 +442,30 @@ export function MerchandiseManagementPage() {
                         )}
                       </td>
 
-                      <td>
-                        <button
-                          type="button"
-                          className="admin-row-action"
-                          aria-label={`Edit ${product.name}`}
-                          onClick={() => openEdit(product)}
-                        >
-                          <Pencil size={16} />
-                        </button>
+                      <td data-label="Actions">
+                        <div className="merchandise-actions">
+                        <IconActionButton icon={<Pencil size={16} />} label={`Edit ${product.name}`} onClick={() => openEdit(product)} />
 
                         {product.is_active ? (
-                          <button
-                            type="button"
-                            className="admin-row-action"
-                            aria-label={`Deactivate ${product.name}`}
-                            onClick={() => void deactivate(product)}
-                          >
-                            <Trash2 size={16} />
-                          </button>
+                          <IconActionButton icon={<Ban size={16} />} label={`Deactivate ${product.name}`} tone="danger" onClick={() => void deactivate(product)} />
                         ) : (
-                          <button
-                            type="button"
-                            className="admin-row-action"
-                            aria-label={`Activate ${product.name}`}
-                            onClick={() => void activate(product)}
-                          >
-                            <Check size={16} />
-                          </button>
+                          <IconActionButton icon={<Check size={16} />} label={`Activate ${product.name}`} onClick={() => void activate(product)} />
                         )}
 
                         {isPending && (
                           <>
-                            <button
-                              type="button"
-                              className="admin-row-action"
-                              title="Approve product"
-                              aria-label={`Approve ${product.name}`}
-                              disabled={reviewingId === product.id}
-                              onClick={() =>
-                                void approveProduct(product)
-                              }
-                            >
-                              <Check size={16} />
-                            </button>
-
-                            <button
-                              type="button"
-                              className="admin-row-action"
-                              title="Reject product"
-                              aria-label={`Reject ${product.name}`}
-                              disabled={reviewingId === product.id}
-                              onClick={() => {
-                                setRejectingProduct(product);
-                                setRejectionReason("");
-                                setError("");
-                              }}
-                            >
-                              <X size={16} />
-                            </button>
+                            <ActionButton type="button" tone="approve" disabled={reviewingId === product.id} onClick={() => void approveProduct(product)}>Approve</ActionButton>
+                            <ActionButton type="button" tone="reject" disabled={reviewingId === product.id} onClick={() => { setRejectingProduct(product); setRejectionReason(""); setError(""); }}>Reject</ActionButton>
                           </>
                         )}
+                        </div>
                       </td>
                     </tr>
                   );
-                })
-              )}
+                })}
             </tbody>
-          </table>
-        </div>
+          </AdminTable>
+        )}
       </section>
 
       {rejectingProduct && (
@@ -610,9 +515,9 @@ export function MerchandiseManagementPage() {
               </label>
 
               <div className="admin-form-actions">
-                <button
+                <ActionButton
                   type="submit"
-                  className="admin-btn admin-btn-save"
+                  tone="reject"
                   disabled={
                     reviewingId === rejectingProduct.id ||
                     !rejectionReason.trim()
@@ -620,8 +525,8 @@ export function MerchandiseManagementPage() {
                 >
                   {reviewingId === rejectingProduct.id
                     ? "Rejecting…"
-                    : "Confirm rejection"}
-                </button>
+                    : "Reject"}
+                </ActionButton>
 
                 <button
                   type="button"
@@ -810,6 +715,6 @@ export function MerchandiseManagementPage() {
           </section>
         </div>
       )}
-    </main>
+    </section>
   );
 }

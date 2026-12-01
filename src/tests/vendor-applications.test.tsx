@@ -1,6 +1,6 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import VendorApplicationsPage from "../pages/VendorApplicationsPage";
 import {
@@ -11,6 +11,7 @@ import {
 vi.mock("../services/adminApi", () => ({
   adminApi: {
     getVendorApplications: vi.fn(),
+    getVendorApplicationTotals: vi.fn(),
     getVendorApplication: vi.fn(),
     decideVendorApplication: vi.fn(),
     getVendorDecisionHistory: vi.fn(),
@@ -18,6 +19,7 @@ vi.mock("../services/adminApi", () => ({
 }));
 
 const mockGetApplications = vi.mocked(adminApi.getVendorApplications);
+const mockGetTotals = vi.mocked(adminApi.getVendorApplicationTotals);
 const mockDecideApplication = vi.mocked(adminApi.decideVendorApplication);
 
 const applicationsResponse: PaginatedVendorApplications = {
@@ -66,6 +68,7 @@ describe("VendorApplicationsPage", () => {
     vi.clearAllMocks();
 
     mockGetApplications.mockResolvedValue(applicationsResponse);
+    mockGetTotals.mockResolvedValue({ totalVendors: 1, totalBusinesses: 2 });
     mockDecideApplication.mockResolvedValue({} as Awaited<
       ReturnType<typeof adminApi.decideVendorApplication>
     >);
@@ -116,7 +119,7 @@ describe("VendorApplicationsPage", () => {
 
     // Open the application review panel first.
    fireEvent.click(
-  screen.getAllByRole("button", { name: /^review$/i })[0],
+  screen.getAllByRole("button", { name: /^view$/i })[0],
 );
 
     // Wait for the review panel before looking for its Approve button.
@@ -135,5 +138,40 @@ describe("VendorApplicationsPage", () => {
         undefined,
       );
     });
+  });
+
+  it("uses the shared accessible table and status badge", async () => {
+    render(<VendorApplicationsPage />);
+
+    const region = await screen.findByRole("region", { name: "Vendor applications" });
+    expect(region).toHaveAttribute("tabindex", "0");
+    expect(within(region).getByRole("table")).toBeInTheDocument();
+    expect(within(region).getByText("Pending")).toHaveClass("admin-status-badge--warning");
+    expect(within(region).getByRole("columnheader", { name: "Business" })).toBeInTheDocument();
+  });
+
+  it("requires a review note before requesting vendor changes", async () => {
+    render(<VendorApplicationsPage />);
+    expect(await screen.findByText("Happy Paws")).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole("button", { name: /^view$/i })[0]);
+    expect(await screen.findByRole("dialog", { name: "Review Vendor" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /request changes/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Please explain what the vendor needs to change.");
+    expect(mockDecideApplication).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("Review Notes"), { target: { value: "Please upload a current business permit." } });
+    fireEvent.click(screen.getByRole("button", { name: /request changes/i }));
+    await waitFor(() => expect(mockDecideApplication).toHaveBeenCalledWith("vendor-1", "request_changes", "Please upload a current business permit."));
+  });
+
+  it("shows an empty state when search filtering has no matches", async () => {
+    render(<VendorApplicationsPage />);
+    expect(await screen.findByText("Happy Paws")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole("searchbox", { name: /search vendor applications/i }), { target: { value: "no match" } });
+    expect(screen.getByRole("status", { name: "No matching vendor applications" })).toHaveTextContent("Try changing the search text or selected status.");
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 });

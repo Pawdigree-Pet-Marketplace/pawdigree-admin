@@ -19,6 +19,7 @@ import {
   type ServiceBookingsResponse,
 } from "../../services/serviceBookingsApi";
 import type { RawBooking } from "../../services/adminApi";
+import { AdminTable } from "../../components/common/AdminTable";
 import "../../components/reports/Reports.css";
 
 type BookingReport = {
@@ -142,7 +143,7 @@ const [exportError, setExportError] = useState("");
                 | "completed"
                 | "cancelled"
                 | "",
-              search: bookingSearch,
+              customer: bookingSearch,
               page: 1,
               page_size: 50,
             });
@@ -351,13 +352,13 @@ const handleExport = async (format: "xlsx" | "pdf") => {
           </div>
 
           <div className="reports-filter-field">
-            <label htmlFor="reports-booking-search">Search bookings</label>
+            <label htmlFor="reports-booking-search">Search customer name</label>
             <input
               id="reports-booking-search"
               type="search"
               value={bookingSearch}
               onChange={(event) => setBookingSearch(event.target.value)}
-              placeholder="Search bookings..."
+              placeholder="Search customer name..."
             />
           </div>
         </div>
@@ -423,12 +424,11 @@ const handleExport = async (format: "xlsx" | "pdf") => {
               <span>{pageData && "count" in pageData ? pageData.count : 0} records</span>
             </div>
 
-            <div className="reports-table-wrapper">
-              <table className="reports-table">
+            <AdminTable label="Service bookings report" minWidth={850} className="reports-table">
                 <thead>
                   <tr>
                     {bookingColumns.map((column) => (
-                      <th key={column}>{getBookingLabel(column)}</th>
+                      <th scope="col" key={column}>{getBookingLabel(column)}</th>
                     ))}
                   </tr>
                 </thead>
@@ -445,8 +445,7 @@ const handleExport = async (format: "xlsx" | "pdf") => {
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </div>
+            </AdminTable>
           </>
         )}
 

@@ -4,12 +4,11 @@ import {
   RefreshCw,
   Eye,
   Pencil,
-  Trash2,
+  Ban,
   ChevronLeft,
   ChevronRight,
   PawPrint,
   X,
-  Check,
 } from "lucide-react";
 import {
   adminApi,
@@ -20,6 +19,14 @@ import {
   type AdminPetCreateInput,
 } from "../../services/adminApi";
 import { ApiError } from "../../services/api";
+import { AdminPageHeader } from "../../components/common/AdminPageHeader";
+import { AdminTable } from "../../components/common/AdminTable";
+import { ActionButton } from "../../components/common/ActionButton";
+import { Button } from "../../components/common/Button";
+import { IconActionButton } from "../../components/common/IconActionButton";
+import { EmptyState } from "../../components/common/EmptyState";
+import { LoadingState } from "../../components/common/LoadingState";
+import { StatusBadge } from "../../components/common/StatusBadge";
 import "../AdminManagement.css";
 import "./PetListingsManagementPage.css";
 
@@ -562,39 +569,11 @@ export function PetListingsManagementPage() {
 
   return (
     <section className="management-page">
-      <div className="management-intro">
-        <div>
-          <span className="management-eyebrow">
-            MARKETPLACE MANAGEMENT
-          </span>
-
-          <h2>Pet Management</h2>
-
-          <p>
-            Review pending pet listings and manage approved and rejected
-            listings across the Pawdigree marketplace.
-          </p>
-        </div>
-
-        <div className="pet-admin-intro-actions">
-          <button
-            type="button"
-            className="management-approve"
-            onClick={() => void openCreateForm()}
-          >
-            <PawPrint size={16} /> Add New Pet
-          </button>
-
-          <button
-            type="button"
-            className="management-secondary"
-            onClick={refresh}
-            disabled={loading}
-          >
-            <RefreshCw size={16} /> Refresh
-          </button>
-        </div>
-      </div>
+      <AdminPageHeader
+        title="Pet Management"
+        description="Review pending pet listings and manage approved and rejected listings across the Pawdigree marketplace."
+        actions={<div className="pet-admin-intro-actions"><Button onClick={() => void openCreateForm()}><PawPrint size={16} /> Add New Pet</Button><Button variant="secondary" onClick={refresh} disabled={loading}><RefreshCw size={16} /> Refresh</Button></div>}
+      />
 
       {error && (
         <div className="management-alert" role="alert">
@@ -749,33 +728,20 @@ export function PetListingsManagementPage() {
       </div>
 
       <div className="management-card">
-        {loading ? (
-          <div className="management-state" role="status">
-            Loading pet listings…
-          </div>
-        ) : error && pets.length === 0 ? (
-          <div className="management-state">
-            Unable to load pet listings. Check the error above and try again.
-          </div>
-        ) : pets.length === 0 ? (
-          <div className="management-state">
-            <PawPrint size={28} />
-            <strong>No pet listings found</strong>
-            <span>Try changing your search or filters.</span>
-          </div>
+        {loading ? <LoadingState label="Loading pet listings…" /> : error && pets.length === 0 ? null : pets.length === 0 ? (
+          <EmptyState title="No pet listings found" message="Try changing your search or filters." icon={<PawPrint size={26} />} />
         ) : (
-          <div className="management-table-wrap">
-            <table className="management-table">
+            <AdminTable label="Pet listings" minWidth={980} className="management-table">
               <thead>
                 <tr>
-                  <th>Pet</th>
-                  <th>Business</th>
-                  <th>Listing type</th>
-                  <th>Review status</th>
-                  <th>Availability</th>
-                  <th>Active</th>
-                  <th>Submitted</th>
-                  <th>Actions</th>
+                  <th scope="col">Pet</th>
+                  <th scope="col">Business</th>
+                  <th scope="col">Listing type</th>
+                  <th scope="col">Review status</th>
+                  <th scope="col">Availability</th>
+                  <th scope="col">Active</th>
+                  <th scope="col">Submitted</th>
+                  <th scope="col">Actions</th>
                 </tr>
               </thead>
 
@@ -801,11 +767,7 @@ export function PetListingsManagementPage() {
                     </td>
 
                     <td>
-                      <span
-                        className={`pet-admin-status status-${pet.review_status.toLowerCase()}`}
-                      >
-                        {pet.review_status}
-                      </span>
+                      <StatusBadge tone={pet.review_status === "APPROVED" ? "success" : pet.review_status === "REJECTED" ? "danger" : "warning"}>{pet.review_status}</StatusBadge>
                     </td>
 
                     <td>{pet.adoption_status}</td>
@@ -814,77 +776,28 @@ export function PetListingsManagementPage() {
 
                     <td>
                       <div className="management-actions">
-                        <button
-                          type="button"
-                          className="management-icon-button"
-                          aria-label={`View ${pet.name}`}
-                          title="View details"
-                          onClick={() => void openDetails(pet)}
-                        >
-                          <Eye size={16} />
-                        </button>
+                        <IconActionButton icon={<Eye size={16} />} label={`View ${pet.name}`} onClick={() => void openDetails(pet)} />
 
                         {pet.review_status === "PENDING" && (
                           <>
-                            <button
-                              type="button"
-                              className="management-icon-button"
-                              aria-label={`Approve ${pet.name}`}
-                              title="Approve listing"
-                              disabled={busyId === pet.pet_id}
-                              onClick={() => void approveListing(pet)}
-                            >
-                              <Check size={16} />
-                            </button>
-
-                            <button
-                              type="button"
-                              className="management-icon-button pet-admin-delete"
-                              aria-label={`Reject ${pet.name}`}
-                              title="Reject listing"
-                              disabled={busyId === pet.pet_id}
-                              onClick={() => {
-                                setRejectingPet(pet);
-                                setRejectionReason("");
-                                setError("");
-                              }}
-                            >
-                              <X size={16} />
-                            </button>
+                            <ActionButton type="button" tone="approve" disabled={busyId === pet.pet_id} onClick={() => void approveListing(pet)}>Approve</ActionButton>
+                            <ActionButton type="button" tone="reject" disabled={busyId === pet.pet_id} onClick={() => { setRejectingPet(pet); setRejectionReason(""); setError(""); }}>Reject</ActionButton>
                           </>
                         )}
 
                         {pet.review_status !== "PENDING" && (
-                          <button
-                            type="button"
-                            className="management-icon-button"
-                            aria-label={`Edit ${pet.name}`}
-                            title="Edit listing"
-                            onClick={() => void openDetails(pet)}
-                          >
-                            <Pencil size={16} />
-                          </button>
+                          <IconActionButton icon={<Pencil size={16} />} label={`Edit ${pet.name}`} visibleLabel="Edit" onClick={() => void openDetails(pet)} />
                         )}
 
                         {pet.is_active && (
-                          <button
-                            type="button"
-                            className="management-icon-button pet-admin-delete"
-                            aria-label={`Deactivate ${pet.name}`}
-                            title="Deactivate listing"
-                            disabled={busyId === pet.pet_id}
-                            onClick={() => void deactivateListing(pet)}
-                          >
-                            <Trash2 size={16} />
-                          </button>
+                          <IconActionButton icon={<Ban size={16} />} label={`Deactivate ${pet.name}`} tone="danger" disabled={busyId === pet.pet_id} onClick={() => void deactivateListing(pet)} />
                         )}
                       </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+            </AdminTable>
         )}
       </div>
 
@@ -1276,15 +1189,15 @@ export function PetListingsManagementPage() {
                   Cancel
                 </button>
 
-                <button
+                <ActionButton
                   type="submit"
-                  className="management-reject"
+                  tone="reject"
                   disabled={busyId === rejectingPet.pet_id}
                 >
                   {busyId === rejectingPet.pet_id
                     ? "Rejecting..."
-                    : "Confirm rejection"}
-                </button>
+                    : "Reject"}
+                </ActionButton>
               </div>
             </form>
           </section>
@@ -1618,24 +1531,10 @@ export function PetListingsManagementPage() {
                     Close
                   </button>
 
-                  <button
-                    type="button"
-                    className="management-approve"
-                    onClick={startEditing}
-                    disabled={!selectedPet.is_active}
-                  >
-                    <Pencil size={15} /> Edit listing
-                  </button>
+                  <IconActionButton icon={<Pencil size={15} />} label={`Edit ${selectedPet.name}`} visibleLabel="Edit" onClick={startEditing} disabled={!selectedPet.is_active} />
 
                   {selectedPet.is_active && (
-                    <button
-                      type="button"
-                      className="management-reject"
-                      disabled={busyId === selectedPet.pet_id}
-                      onClick={() => void deactivateListing(selectedPet)}
-                    >
-                      <Trash2 size={15} /> Deactivate
-                    </button>
+                    <IconActionButton icon={<Ban size={15} />} label={`Deactivate ${selectedPet.name}`} visibleLabel="Deactivate" tone="danger" disabled={busyId === selectedPet.pet_id} onClick={() => void deactivateListing(selectedPet)} />
                   )}
                 </div>
               </>

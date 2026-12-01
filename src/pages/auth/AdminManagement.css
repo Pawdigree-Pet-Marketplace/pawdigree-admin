@@ -1,6 +1,6 @@
 .admin-management-page {
   width: 100%;
-  padding: 28px 30px 100px;
+  padding: 8px 24px 32px;
   color: #2c302f;
 }
 
@@ -9,13 +9,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 20px;
-  margin-bottom: 28px;
-}
-
-.admin-management-breadcrumb {
-  margin: 0 0 9px;
-  color: #858b88;
-  font-size: 13px;
+  margin-bottom: 20px;
 }
 
 .admin-management-heading h1 {
@@ -356,7 +350,7 @@
 
 @media (max-width: 600px) {
   .admin-management-page {
-    padding: 20px 14px 100px;
+    padding: 8px 12px 24px;
   }
 
   .admin-management-heading {

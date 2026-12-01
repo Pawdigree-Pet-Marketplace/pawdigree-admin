@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Plus, Search, Pencil, Trash2, X, RefreshCw, Layers } from "lucide-react";
+import { Plus, Search, Pencil, Ban, X, RefreshCw, Layers } from "lucide-react";
 import { adminApi, type Category, type CategoryKind } from "../services/adminApi";
 import { ApiError } from "../services/api";
+import { AdminPageHeader } from "../components/common/AdminPageHeader";
+import { AdminTable } from "../components/common/AdminTable";
+import { Button } from "../components/common/Button";
+import { EmptyState } from "../components/common/EmptyState";
+import { ErrorState } from "../components/common/ErrorState";
+import { LoadingState } from "../components/common/LoadingState";
+import { SearchFilterBar } from "../components/common/SearchFilterBar";
+import { StatusBadge } from "../components/common/StatusBadge";
+import { IconActionButton } from "../components/common/IconActionButton";
 import "./AdminManagement.css";
 
 const messageFor = (error: unknown) => error instanceof ApiError ? error.message : "Something went wrong. Please try again.";
@@ -103,12 +112,9 @@ export function CategoriesManagement() {
   }), [categories, kindFilter, query]);
 
   return <section className="management-page">
-    <div className="management-intro">
-      <div><span className="management-eyebrow">LISTINGS</span><h2>Category Management</h2><p>Manage the marketplace categories vendors can select.</p></div>
-      <button className="management-primary" type="button" onClick={startCreate}><Plus size={17} /> Add category</button>
-    </div>
-    {error && <div className="management-alert" role="alert">{error}</div>}
-    <div className="management-toolbar">
+    <AdminPageHeader title="Category Management" description="Manage the marketplace categories vendors can select." actions={<Button onClick={startCreate}><Plus size={17} /> Add category</Button>} />
+    {error && <ErrorState message={error} />}
+    <SearchFilterBar>
       <div className="management-search"><Search size={17} /><input aria-label="Search categories" placeholder="Search categories" value={query} onChange={(event) => setQuery(event.target.value)} /></div>
       <label className="management-filter">Kind
         <select aria-label="Filter categories by kind" value={kindFilter} onChange={(event) => setKindFilter(event.target.value as CategoryKind | "all")}>
@@ -116,16 +122,16 @@ export function CategoriesManagement() {
           {Object.entries(kindLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>
-      <button className="management-icon-button" type="button" onClick={() => { setLoading(true); setError(""); void load(); }} aria-label="Refresh categories"><RefreshCw size={17} /></button>
+      <Button variant="secondary" type="button" onClick={() => { setLoading(true); setError(""); void load(); }} aria-label="Refresh categories"><RefreshCw size={17} /> Refresh</Button>
       <span className="management-count">{categories.length} categories</span>
-    </div>
+    </SearchFilterBar>
     <div className="management-card">
-      {loading ? <div className="management-state" role="status">Loading categories…</div> : visible.length === 0 ? <div className="management-state"><Layers size={26} /><strong>{query || kindFilter !== "all" ? "No matching categories" : "No categories yet"}</strong><span>{query || kindFilter !== "all" ? "Try another search or kind." : "Add a category to get started."}</span></div> :
-        <div className="management-table-wrap"><table className="management-table"><thead><tr><th>Category</th><th>Kind</th><th>Description</th><th>Status</th><th><span className="visually-hidden">Actions</span></th></tr></thead><tbody>{visible.map((category) => <tr key={category.id}>
+      {loading ? <LoadingState label="Loading categories…" /> : visible.length === 0 ? <EmptyState title={query || kindFilter !== "all" ? "No matching categories" : "No categories yet"} message={query || kindFilter !== "all" ? "Try another search or kind." : "Add a category to get started."} icon={<Layers size={26} />} /> :
+        <AdminTable label="Categories" minWidth={720} className="management-table"><thead><tr><th scope="col">Category</th><th scope="col">Kind</th><th scope="col">Description</th><th scope="col">Status</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead><tbody>{visible.map((category) => <tr key={category.id}>
           <td className="management-name">{category.name}</td><td>{kindLabels[category.kind]}</td><td className="management-description">{category.description || "—"}</td>
-          <td><span className={`management-status ${category.is_active ? "is-active" : "is-inactive"}`}>{category.is_active ? "Active" : "Inactive"}</span></td>
-          <td><div className="management-actions"><button type="button" className="management-icon-button" onClick={() => startEdit(category)} aria-label={`Edit ${category.name}`}><Pencil size={16} /></button><button type="button" className={`management-icon-button${category.is_active ? " danger" : ""}`} disabled={workingId === category.id} onClick={() => void changeActiveState(category)} aria-label={`${category.is_active ? "Deactivate" : "Activate"} ${category.name}`}>{category.is_active ? <Trash2 size={16} /> : <RefreshCw size={16} />}</button></div></td>
-        </tr>)}</tbody></table></div>}
+          <td><StatusBadge tone={category.is_active ? "success" : "neutral"}>{category.is_active ? "Active" : "Inactive"}</StatusBadge></td>
+          <td><div className="management-actions"><IconActionButton icon={<Pencil size={16} />} label={`Edit ${category.name}`} visibleLabel="Edit" onClick={() => startEdit(category)} /><IconActionButton icon={category.is_active ? <Ban size={16} /> : <RefreshCw size={16} />} label={`${category.is_active ? "Deactivate" : "Activate"} ${category.name}`} tone={category.is_active ? "danger" : "neutral"} disabled={workingId === category.id} onClick={() => void changeActiveState(category)} /></div></td>
+        </tr>)}</tbody></AdminTable>}
     </div>
     {creating && <div className="management-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) closeForm(); }}><form className="management-modal" onSubmit={save}>
       <div className="management-modal-head"><div><span className="management-eyebrow">CATEGORY DETAILS</span><h3>{editing ? "Edit category" : "Add category"}</h3></div><button type="button" className="management-icon-button" onClick={closeForm} aria-label="Close" disabled={saving}><X size={19} /></button></div>

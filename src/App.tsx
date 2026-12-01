@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   BrowserRouter,
   Navigate,
@@ -8,9 +7,7 @@ import {
   useNavigate,
 } from "react-router-dom";
 
-import { AdminBottomNav } from "./components/admin/AdminBottomNav";
-import AdminTopbar from "./components/admin/AdminTopbar";
-import { AdminSidebar } from "./components/admin/AdminSidebar";
+import AdminLayout from "./components/layout/AdminLayout";
 import { AdminDashboard } from "./pages/AdminDashboard";
 import AdminForm from "./components/AdminForm";
 import AdminLoginPage from "./pages/auth/AdminLoginPage";
@@ -43,22 +40,18 @@ import {
   SetAdminPasswordPage,
 } from "./pages/auth/AdminPasswordPages";
 
-const PAGE_INFO: Record<string, { title: string; breadcrumb?: string }> = {
+const PAGE_INFO: Record<string, { title: string }> = {
   "/": {
     title: "Admin Dashboard",
-    breadcrumb: "Admin / Dashboard",
   },
   "/dashboard": {
     title: "Admin Dashboard",
-    breadcrumb: "Admin / Dashboard",
   },
   "/admin": {
     title: "Admin Dashboard",
-    breadcrumb: "Admin / Dashboard",
   },
   "/admin/dashboard": {
     title: "Admin Dashboard",
-    breadcrumb: "Admin / Dashboard",
   },
   "/admin-form": {
     title: "Admin Management",
@@ -68,44 +61,34 @@ const PAGE_INFO: Record<string, { title: string; breadcrumb?: string }> = {
   "/admin/vendors/list": { title: "Vendors" },
   "/admin/vendors": {
     title: "Vendor Applications",
-    breadcrumb: "Admin / Vendors",
   },
   "/admin/listings/categories": {
     title: "Categories Management",
-    breadcrumb: "Admin / Listings / Categories",
   },
   "/admin/listings/approval": {
     title: "Pet Management",
-    breadcrumb: "Admin / Marketplace / Pet Management",
   },
   "/admin/listings/pets": {
     title: "Pet Management",
-    breadcrumb: "Admin / Marketplace / Pet Management",
   },
   "/admin/listings/merch": { title: "Merchandise" },
   "/admin/orders": {
     title: "Orders Management",
-    breadcrumb: "Admin / Orders",
   },
   "/admin/audit": {
     title: "Audit Logs",
-    breadcrumb: "Admin / Platform Administration / Audit Logs",
   },
   "/admin/bookings": {
     title: "Bookings",
-    breadcrumb: "Admin / Marketplace / Bookings",
   },
   "/admin/analytics": {
     title: "Analytics",
-    breadcrumb: "Admin / Insights / Analytics",
   },
   "/admin/reports": {
     title: "Platform Reports",
-    breadcrumb: "Admin / Insights / Platform Reports",
   },
   "/admin/reviews": {
     title: "Reviews & Reports",
-    breadcrumb: "Admin / Trust & Support / Reports",
   },
   "/admin/listings/services": { title: "Services" },
   "/admin/adoptions": { title: "Adoption Applications" },
@@ -115,9 +98,6 @@ const PAGE_INFO: Record<string, { title: string; breadcrumb?: string }> = {
 };
 
 function Layout() {
-  const [open, setOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -176,29 +156,12 @@ function Layout() {
   ].includes(location.pathname);
   return (
     <AdminAccessGate>
-      <div
-        className={`admin-shell ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}
+      <AdminLayout
+        currentPath={location.pathname}
+        onLogout={handleLogout}
+        roleLabel={isSuperAdmin() ? "Super Admin" : "Admin"}
+        title={page.title}
       >
-        <AdminSidebar
-          isOpen={open}
-          onClose={() => setOpen(false)}
-          currentPath={location.pathname}
-          isCollapsed={sidebarCollapsed}
-          onToggleCollapse={() =>
-            setSidebarCollapsed((collapsed) => !collapsed)
-          }
-        />
-
-        <AdminTopbar
-          onMenuClick={() => setOpen(true)}
-          onLogout={handleLogout}
-          title={page.title}
-          roleLabel={isSuperAdmin() ? "Super Admin" : "Admin"}
-        />
-
-        <div className="admin-topbar-spacer" />
-
-        <div className="admin-page-content">
           <Routes>
             <Route path="/" element={<AdminDashboard />} />
             <Route path="/dashboard" element={<AdminDashboard />} />
@@ -301,10 +264,7 @@ function Layout() {
               element={<Navigate to="/admin/dashboard" replace />}
             />
           </Routes>
-        </div>
-
-        <AdminBottomNav currentPath={location.pathname} />
-      </div>
+      </AdminLayout>
     </AdminAccessGate>
   );
 }

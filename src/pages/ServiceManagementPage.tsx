@@ -7,7 +7,6 @@ import {
   type FormEvent,
 } from "react";
 import {
-  Check,
   RefreshCw,
   Search,
   Store,
@@ -20,6 +19,15 @@ import {
   type VendorApplicationApi,
 } from "../services/adminApi";
 import { ApiError } from "../services/api";
+import { AdminPageHeader } from "../components/common/AdminPageHeader";
+import { AdminTable } from "../components/common/AdminTable";
+import { ActionButton } from "../components/common/ActionButton";
+import { Button } from "../components/common/Button";
+import { EmptyState } from "../components/common/EmptyState";
+import { ErrorState } from "../components/common/ErrorState";
+import { LoadingState } from "../components/common/LoadingState";
+import { SearchFilterBar } from "../components/common/SearchFilterBar";
+import { StatusBadge } from "../components/common/StatusBadge";
 
 import "./auth/AdminManagement.css";
 import "./AccountPages.css";
@@ -187,38 +195,10 @@ export function ServiceManagementPage() {
   };
 
   return (
-    <div className="admin-management-page">
-      <div className="admin-management-heading">
-        <div>
-          <p className="admin-management-breadcrumb">
-            Admin / Marketplace / Services
-          </p>
+    <section className="admin-management-page">
+      <AdminPageHeader title="Service Management" description="Review and manage services submitted by approved vendors." actions={<Button variant="secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={16} /> Refresh</Button>} />
 
-          <h1>Service Management</h1>
-
-          <p className="admin-management-description">
-            Review and manage services submitted by approved vendors.
-          </p>
-        </div>
-
-        <div className="admin-notification-actions">
-          <button
-            type="button"
-            className="admin-refresh-button"
-            onClick={() => void load()}
-            disabled={loading}
-          >
-            <RefreshCw size={16} />
-            Refresh
-          </button>
-        </div>
-      </div>
-
-      {error && (
-        <div className="login-error" role="alert">
-          {error}
-        </div>
-      )}
+      {error && <ErrorState message={error} />}
 
       <div className="admin-management-table-card">
         <div className="admin-table-heading">
@@ -232,6 +212,7 @@ export function ServiceManagementPage() {
         </div>
 
         <div className="admin-table-toolbar">
+          <SearchFilterBar>
           <div className="admin-management-search">
             <Search size={18} />
             <input
@@ -242,38 +223,25 @@ export function ServiceManagementPage() {
               aria-label="Search services or vendors"
             />
           </div>
+          </SearchFilterBar>
         </div>
 
-        <div className="admin-management-table-wrapper">
-          <table className="admin-management-table">
+        {loading ? <LoadingState label="Loading pending services…" /> : filteredServices.length === 0 ? <EmptyState title={query ? "No matching services" : "No pending services"} message={query ? "No services match your search." : "There are no pending services to review."} /> : (
+          <AdminTable label="Pending service approvals" minWidth={920} className="admin-management-table">
             <thead>
               <tr>
-                <th>Service</th>
-                <th>Vendor</th>
-                <th>Type</th>
-                <th>Price</th>
-                <th>Duration</th>
-                <th>Availability</th>
-                <th>Actions</th>
+                <th scope="col">Service</th>
+                <th scope="col">Vendor</th>
+                <th scope="col">Type</th>
+                <th scope="col">Price</th>
+                <th scope="col">Duration</th>
+                <th scope="col">Availability</th>
+                <th scope="col">Actions</th>
               </tr>
             </thead>
 
             <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={7} className="admin-empty-cell">
-                    Loading pending services...
-                  </td>
-                </tr>
-              ) : filteredServices.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="admin-empty-cell">
-                    {query
-                      ? "No services match your search."
-                      : "There are no pending services to review."}
-                  </td>
-                </tr>
-              ) : (
+              {
                 filteredServices.map((service) => (
                   <tr key={service.service_id}>
                     <td>
@@ -315,42 +283,35 @@ export function ServiceManagementPage() {
                     </td>
 
                     <td>
-                      <span className="admin-status-label">
-                        {service.availability_status || "Not specified"}
-                      </span>
+                      <StatusBadge tone="neutral">{service.availability_status || "Not specified"}</StatusBadge>
                     </td>
 
                     <td>
                       <div className="admin-service-actions">
-                        <button
+                        <ActionButton
                           type="button"
-                          className="admin-row-action"
+                          tone="approve"
                           title="Approve service"
                           aria-label={`Approve ${service.name}`}
                           disabled={reviewingId !== null}
                           onClick={() => void handleApprove(service)}
-                        >
-                          <Check size={17} />
-                        </button>
+                        >Approve</ActionButton>
 
-                        <button
+                        <ActionButton
                           type="button"
-                          className="admin-row-action"
+                          tone="reject"
                           title="Reject service"
                           aria-label={`Reject ${service.name}`}
                           disabled={reviewingId !== null}
                           onClick={() => openRejectModal(service)}
-                        >
-                          <X size={17} />
-                        </button>
+                        >Reject</ActionButton>
                       </div>
                     </td>
                   </tr>
-                ))
-              )}
+                ))}
             </tbody>
-          </table>
-        </div>
+          </AdminTable>
+        )}
       </div>
 
       {rejectingService && (
@@ -427,7 +388,7 @@ export function ServiceManagementPage() {
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }
 

@@ -28,7 +28,7 @@ export function VendorDirectoryPage() {
   }, [load]);
 
   return <main className="admin-management-page">
-    <section className="admin-management-heading"><div><p className="admin-management-breadcrumb">Admin / User Management</p><h1>Vendors</h1><p className="admin-management-description">Approved businesses and vendor contact details.</p></div><button type="button" className="admin-refresh-button" onClick={() => void load()} disabled={loading}><RefreshCw size={16} /> {loading ? "Loading…" : "Refresh"}</button></section>
+    <section className="admin-management-heading"><div><h1>Vendors</h1><p className="admin-management-description">Approved businesses and vendor contact details.</p></div><button type="button" className="admin-refresh-button" onClick={() => void load()} disabled={loading}><RefreshCw size={16} /> {loading ? "Loading…" : "Refresh"}</button></section>
     {error && <div className="login-error" role="alert">{error}</div>}
     <section className="admin-management-table-card"><div className="admin-table-heading"><div><h2>Approved vendors</h2><p>{data?.count ?? 0} businesses</p></div></div>
       <div className="admin-management-table-wrapper"><table className="admin-management-table"><thead><tr><th>Business</th><th>Vendor</th><th>Contact</th><th>Business type</th><th>Location</th><th>Approved</th></tr></thead><tbody>

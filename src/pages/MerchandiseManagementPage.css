@@ -1,0 +1,170 @@
+.merchandise-table-scroll {
+  overflow-x: hidden;
+  border: 0;
+  border-radius: 0;
+}
+
+.merchandise-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  white-space: normal;
+}
+
+.merchandise-column-product { width: 25%; }
+.merchandise-column-business { width: 15%; }
+.merchandise-column-category { width: 14%; }
+.merchandise-column-price { width: 11%; }
+.merchandise-column-stock { width: 8%; }
+.merchandise-column-status { width: 13%; }
+.merchandise-column-actions { width: 14%; }
+
+.merchandise-table th,
+.merchandise-table td {
+  padding: 12px 10px;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  white-space: normal;
+  line-height: 1.4;
+}
+
+.merchandise-table td:nth-child(4),
+.merchandise-table td:nth-child(5) {
+  font-variant-numeric: tabular-nums;
+}
+
+.merchandise-table .admin-person-cell {
+  min-width: 0;
+  align-items: flex-start;
+}
+
+.merchandise-table .admin-person-cell > div {
+  min-width: 0;
+}
+
+.merchandise-table .admin-person-cell strong,
+.merchandise-table .admin-person-cell span {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.merchandise-table .admin-person-cell strong {
+  line-height: 1.35;
+}
+
+.merchandise-table .admin-person-cell span {
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+.merchandise-table td[data-label="Price"],
+.merchandise-table td[data-label="Stock"] {
+  white-space: nowrap;
+}
+
+.merchandise-table td[data-label="Status"] small {
+  display: block;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.merchandise-actions {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+
+.merchandise-actions .admin-row-action {
+  flex: 0 0 30px;
+  margin: 0;
+}
+
+@media (max-width: 768px) {
+  .merchandise-table-scroll {
+    overflow: visible;
+    background: transparent;
+  }
+
+  .merchandise-table,
+  .merchandise-table tbody {
+    display: block;
+  }
+
+  .merchandise-table colgroup {
+    display: none;
+  }
+
+  .merchandise-table__head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .merchandise-table tbody {
+    display: grid;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .merchandise-table tbody tr {
+    display: block;
+    min-width: 0;
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--white);
+  }
+
+  .merchandise-table td {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: minmax(76px, 0.32fr) minmax(0, 1fr);
+    gap: 12px;
+    padding: 10px 0;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .merchandise-table td:last-child {
+    border-bottom: 0;
+  }
+
+  .merchandise-table td::before {
+    content: attr(data-label);
+    color: var(--gray);
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .merchandise-table .admin-person-cell {
+    align-items: flex-start;
+  }
+
+  .merchandise-table td[data-label="Actions"] {
+    align-items: start;
+  }
+}
+
+@media (max-width: 420px) {
+  .merchandise-table tbody {
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .merchandise-table tbody tr {
+    padding-inline: 10px;
+  }
+
+  .merchandise-table td {
+    grid-template-columns: minmax(64px, 0.28fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+}

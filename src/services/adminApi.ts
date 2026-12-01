@@ -408,12 +408,12 @@ export const adminApi = {
     page?: number;
     page_size?: number;
     status?: BookingStatus;
-    search?: string;
+    customer?: string;
   } = {}) {
     const query = new URLSearchParams();
 
     if (params.status) query.set("status", params.status);
-    if (params.search?.trim()) query.set("search", params.search.trim());
+    if (params.customer?.trim()) query.set("customer", params.customer.trim());
 
     query.set("page", String(params.page ?? 1));
     query.set("page_size", String(params.page_size ?? 20));
@@ -423,10 +423,10 @@ export const adminApi = {
     );
   },
 
-  updateBookingStatus(id: string, status: BookingStatus) {
+  updateBookingStatus(id: string, status: BookingStatus, reason?: string) {
     return apiRequest<RawBooking>(`/admin/bookings/${id}/status/`, {
       method: "PATCH",
-      body: JSON.stringify({ status }),
+      body: JSON.stringify({ status, ...(reason ? { reason } : {}) }),
     });
   },
 
@@ -434,12 +434,12 @@ export const adminApi = {
     page?: number;
     page_size?: number;
     status?: ReportStatus;
-    item_type?: string;
+    reported_item_type?: string;
   } = {}) {
     const query = new URLSearchParams();
 
     if (params.status) query.set("status", params.status);
-    if (params.item_type) query.set("item_type", params.item_type);
+    if (params.reported_item_type) query.set("reported_item_type", params.reported_item_type);
 
     query.set("page", String(params.page ?? 1));
     query.set("page_size", String(params.page_size ?? 20));
@@ -460,9 +460,10 @@ export const adminApi = {
     });
   },
 
-  removeReportedItem(id: string) {
+  removeReportedItem(id: string, reason: string) {
     return apiRequest<unknown>(`/reports/admin/${id}/remove/`, {
       method: "POST",
+      body: JSON.stringify({ reason }),
     });
   },
 

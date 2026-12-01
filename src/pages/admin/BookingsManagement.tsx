@@ -7,6 +7,16 @@ import {
   type RawBooking,
 } from "../../services/adminApi";
 import { ApiError } from "../../services/api";
+import { ActionButton } from "../../components/common/ActionButton";
+import { IconActionButton } from "../../components/common/IconActionButton";
+import { AdminPageHeader } from "../../components/common/AdminPageHeader";
+import { AdminTable } from "../../components/common/AdminTable";
+import { Button } from "../../components/common/Button";
+import { EmptyState } from "../../components/common/EmptyState";
+import { ErrorState } from "../../components/common/ErrorState";
+import { LoadingState } from "../../components/common/LoadingState";
+import { SearchFilterBar } from "../../components/common/SearchFilterBar";
+import { StatusBadge } from "../../components/common/StatusBadge";
 import "./AdminManagement.css";
 import "./BookingsManagement.css";
 
@@ -115,13 +125,14 @@ const normalizeBooking = (raw: RawBooking): Booking => ({
   business: first(raw, ["business_name", "business", "vendor_name"]),
   service: first(raw, ["service_name", "service"]),
   date: first(raw, [
+    "start_at",
     "booking_date",
     "date",
     "scheduled_date",
     "scheduled_at",
     "start_time",
   ]),
-  time: first(raw, ["booking_time", "time"]),
+  time: first(raw, ["booking_time", "time"]) || (raw.start_at ? new Date(String(raw.start_at)).toLocaleTimeString("en-UG", { hour: "2-digit", minute: "2-digit" }) : ""),
   price: first(raw, ["total_price", "price", "amount"]),
   notes: first(raw, ["notes", "customer_notes", "message"]),
   createdAt: first(raw, ["created_at"]),
@@ -176,7 +187,7 @@ export function BookingsManagement() {
         page,
         page_size: PAGE_SIZE,
         status: statusFilter === "all" ? undefined : statusFilter,
-        search: search || undefined,
+        customer: search || undefined,
       })
       .then((data) => {
         if (!cancelled) setResult({ key: queryKey, data });
@@ -218,11 +229,14 @@ export function BookingsManagement() {
 
   const changeStatus = async (booking: Booking, action: Action) => {
     if (!window.confirm(`${action.label} booking #${booking.id}?`)) return;
+    const needsReason = action.status === "declined" || action.status === "cancelled";
+    const reason = needsReason ? window.prompt(`Reason for ${action.label.toLowerCase()} booking #${booking.id}:`)?.trim() : undefined;
+    if (needsReason && !reason) return;
     setWorkingId(booking.id);
     setActionError("");
     setNotice("");
     try {
-      await adminApi.updateBookingStatus(booking.id, action.status);
+      await adminApi.updateBookingStatus(booking.id, action.status, reason);
       setNotice(
         `Booking #${booking.id} is now ${STATUS_LABELS[action.status].toLowerCase()}.`,
       );
@@ -237,31 +251,20 @@ export function BookingsManagement() {
 
   const renderActions = (booking: Booking) =>
     (NEXT_ACTIONS[booking.status] ?? []).map((action) => (
-      <button
+      <ActionButton
         key={action.status}
         type="button"
-        className={
-          action.tone === "approve" ? "management-approve" : "management-reject"
-        }
+        tone={action.tone}
         disabled={workingId === booking.id}
         onClick={() => void changeStatus(booking, action)}
       >
         {action.label}
-      </button>
+      </ActionButton>
     ));
 
   return (
     <section className="management-page">
-      <div className="management-intro">
-        <div>
-          <span className="management-eyebrow">MARKETPLACE OPERATIONS</span>
-          <h2>Bookings</h2>
-          <p>
-            View every service booking, check its status and step in when
-            something needs fixing.
-          </p>
-        </div>
-      </div>
+      <AdminPageHeader title="Bookings" description="View every service booking, check its status and step in when something needs fixing." />
 
       {notice && (
         <div className="management-success" role="status">
@@ -269,11 +272,10 @@ export function BookingsManagement() {
         </div>
       )}
       {(loadError || actionError) && (
-        <div className="management-alert" role="alert">
-          {loadError || actionError}
-        </div>
+        <ErrorState message={loadError || actionError} />
       )}
 
+      <SearchFilterBar>
       <div className="management-toolbar">
         <form
           className="management-search"
@@ -283,7 +285,7 @@ export function BookingsManagement() {
           <Search size={17} aria-hidden="true" />
           <input
             aria-label="Search bookings"
-            placeholder="Search by customer, service or business"
+            placeholder="Search by customer name"
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
           />
@@ -307,68 +309,46 @@ export function BookingsManagement() {
           </select>
         </label>
         {hasFilters && (
-          <button
+          <Button variant="secondary"
             type="button"
             className="management-secondary"
             onClick={clearFilters}
           >
             Clear filters
-          </button>
+          </Button>
         )}
-        <button
+        <Button variant="secondary"
           type="button"
           className="management-icon-button"
           onClick={refresh}
           aria-label="Refresh bookings"
         >
           <RefreshCw size={17} />
-        </button>
+        </Button>
         <span className="management-count">
           {loading
             ? "Loading…"
             : `${count.toLocaleString("en-UG")} booking${count === 1 ? "" : "s"}`}
         </span>
       </div>
+      </SearchFilterBar>
 
       <div className="management-card">
         {loading ? (
-          <div className="management-state" role="status">
-            Loading bookings…
-          </div>
+          <LoadingState label="Loading bookings…" />
         ) : loadError ? (
-          <div className="management-state">
-            <strong>We couldn’t load bookings</strong>
-            <span>Check your connection and try again.</span>
-            <button
-              type="button"
-              className="management-secondary"
-              onClick={refresh}
-            >
-              Try again
-            </button>
-          </div>
+          <ErrorState message="We couldn’t load bookings. Check your connection and try again."><Button variant="secondary" onClick={refresh}>Try again</Button></ErrorState>
         ) : bookings.length === 0 ? (
-          <div className="management-state">
-            <CalendarDays size={26} />
-            <strong>
-              {hasFilters ? "No matching bookings" : "No bookings yet"}
-            </strong>
-            <span>
-              {hasFilters
-                ? "Try another search or status."
-                : "Bookings will appear here once customers book services."}
-            </span>
-          </div>
+          <EmptyState title={hasFilters ? "No matching bookings" : "No bookings yet"} message={hasFilters ? "Try another customer name or status." : "Bookings will appear here once customers book services."} icon={<CalendarDays size={26} />} />
         ) : (
-          <div className="management-table-wrap">
-            <table className="management-table">
+          <AdminTable label="Bookings" minWidth={840} className="management-table">
               <thead>
                 <tr>
-                  <th>Booking</th>
-                  <th>Customer</th>
-                  <th>Service</th>
-                  <th>Date &amp; time</th>
-                  <th>Status</th>
+                  <th scope="col">Booking</th>
+                  <th scope="col">Customer</th>
+                  <th scope="col">Service</th>
+                  <th scope="col">Date &amp; time</th>
+                  <th scope="col">Status</th>
                   <th>
                     <span className="visually-hidden">Actions</span>
                   </th>
@@ -401,28 +381,20 @@ export function BookingsManagement() {
                       )}
                     </td>
                     <td>
-                      <span className={`booking-status is-${booking.status}`}>
+                  <StatusBadge tone={booking.status === "accepted" || booking.status === "completed" ? "success" : booking.status === "pending" ? "warning" : booking.status === "declined" ? "danger" : "neutral"}>
                         {statusLabel(booking.status)}
-                      </span>
+                  </StatusBadge>
                     </td>
                     <td>
                       <div className="management-actions">
                         {renderActions(booking)}
-                        <button
-                          type="button"
-                          className="management-icon-button"
-                          onClick={() => setSelected(booking)}
-                          aria-label={`View booking #${booking.id}`}
-                        >
-                          <Eye size={16} />
-                        </button>
+                        <IconActionButton icon={<Eye size={16} />} label={`View booking #${booking.id}`} onClick={() => setSelected(booking)} />
                       </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+          </AdminTable>
         )}
       </div>
 
