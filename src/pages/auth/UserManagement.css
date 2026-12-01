@@ -274,28 +274,6 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  padding: 7px 9px;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  background: #fff;
-}
-
-.action-activate {
-  color: #287447;
-  border-color: #cfe7d7;
-}
-
-.action-deactivate {
-  color: #59635e;
-  border-color: #dce2de;
-}
-
-.action-suspend {
-  color: #b44939;
-  border-color: #f1d2cc;
 }
 
 .user-management-empty {

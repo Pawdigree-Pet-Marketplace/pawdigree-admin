@@ -356,42 +356,42 @@ export default function UserManagement() {
                       <td>
                         <div className="user-management-actions">
                           {currentStatus !== "active" && (
-                            <button
-                              type="button"
-                              className="user-action-button action-activate"
+                            <Button
+                              className="user-action-button"
+                              variant="primary"
                               onClick={() =>
                                 void changeUserStatus(user, "activate")
                               }
                             >
                               <CheckCircle size={15} />
                               Activate
-                            </button>
+                            </Button>
                           )}
 
                           {currentStatus === "active" && (
-                            <button
-                              type="button"
-                              className="user-action-button action-deactivate"
+                            <Button
+                              className="user-action-button"
+                              variant="danger"
                               onClick={() =>
                                 void changeUserStatus(user, "deactivate")
                               }
                             >
                               <Ban size={15} />
                               Deactivate
-                            </button>
+                            </Button>
                           )}
 
                           {currentStatus !== "suspended" && (
-                            <button
-                              type="button"
-                              className="user-action-button action-suspend"
+                            <Button
+                              className="user-action-button"
+                              variant="danger"
                               onClick={() =>
                                 void changeUserStatus(user, "suspend")
                               }
                             >
                               <AlertTriangle size={15} />
                               Suspend
-                            </button>
+                            </Button>
                           )}
                         </div>
                       </td>

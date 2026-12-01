@@ -855,10 +855,6 @@
   line-height: 1.7;
 }
 
-/* =========================================
-   FOUR ADMIN ACTION BUTTONS
-   ========================================= */
-
 .vendor-review-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -866,100 +862,6 @@
   margin-top: 23px;
   padding-top: 21px;
   border-top: 1px solid var(--paw-border);
-}
-
-.vendor-action-button {
-  display: inline-flex;
-  min-width: 0;
-  min-height: 47px;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  padding: 12px 14px;
-
-  border: 1px solid transparent;
-  border-radius: 10px;
-
-  font-size: 12px;
-  font-weight: 800;
-  line-height: 1.5;
-  text-align: center;
-  overflow-wrap: anywhere;
-
-  cursor: pointer;
-  transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease,
-    color 0.2s ease,
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
-}
-
-.vendor-action-button svg {
-  width: 17px;
-  height: 17px;
-  flex: 0 0 17px;
-}
-
-.vendor-action-button:hover {
-  transform: translateY(-1px);
-}
-
-.vendor-action-button:active {
-  transform: translateY(0);
-  box-shadow: none;
-}
-
-/* Approve */
-.vendor-action-button.approve-action {
-  border-color: var(--paw-teal);
-  background: var(--paw-teal);
-  color: #ffffff;
-}
-
-.vendor-action-button.approve-action:hover {
-  border-color: var(--paw-teal-dark);
-  background: var(--paw-teal-dark);
-  box-shadow: 0 5px 12px rgb(33 108 104 / 18%);
-}
-
-/* Request Changes */
-.vendor-action-button.changes-action {
-  border-color: #f4d1a9;
-  background: #fff6eb;
-  color: #98500d;
-}
-
-.vendor-action-button.changes-action:hover {
-  border-color: #e9b777;
-  background: #ffecd4;
-  box-shadow: 0 5px 12px rgb(152 80 13 / 9%);
-}
-
-/* Suspend */
-.vendor-action-button.suspend-action {
-  border-color: #f3c6c3;
-  background: #fff1f0;
-  color: #b42318;
-}
-
-.vendor-action-button.suspend-action:hover {
-  border-color: #eaa29d;
-  background: #ffe3e1;
-  box-shadow: 0 5px 12px rgb(180 35 24 / 9%);
-}
-
-/* Re-approve */
-.vendor-action-button.reapprove-action {
-  border-color: #c4d9fc;
-  background: #eff6ff;
-  color: #175cd3;
-}
-
-.vendor-action-button.reapprove-action:hover {
-  border-color: #91b9fa;
-  background: #dceaff;
-  box-shadow: 0 5px 12px rgb(23 92 211 / 9%);
 }
 
 /* =========================================
@@ -1111,11 +1013,6 @@
     gap: 10px;
   }
 
-  .vendor-action-button {
-    min-height: 46px;
-    padding: 12px;
-    font-size: 13px;
-  }
 }
 
 /* =========================================

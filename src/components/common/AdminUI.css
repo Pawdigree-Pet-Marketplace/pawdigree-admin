@@ -24,9 +24,17 @@
 .admin-button--danger:hover:not(:disabled) { background: #8f332a; }
 .admin-button--ghost { background: transparent; color: var(--teal); }
 .admin-button--ghost:hover:not(:disabled) { background: var(--teal-light); }
+.admin-action-button { min-width: 92px; }
 .admin-action-button--approve { background: var(--teal); }
 .admin-action-button--reject { background: #a94035; }
-.admin-action-button__icon { display: inline-flex; }
+.admin-icon-action { display: inline-flex; min-width: 36px; min-height: 36px; align-items: center; justify-content: center; gap: 7px; padding: 7px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--white); color: var(--teal-dark); font: 600 13px/1.2 var(--font-body); cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease; }
+.admin-icon-action:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--teal); background: var(--teal-light); }
+.admin-icon-action:focus-visible { outline: 3px solid rgba(33, 108, 104, .3); outline-offset: 2px; }
+.admin-icon-action:disabled { cursor: not-allowed; opacity: .58; }
+.admin-icon-action--danger { border-color: #f0d4ce; background: #fff7f5; color: #a94035; }
+.admin-icon-action--danger:hover:not(:disabled) { border-color: #d89c91; background: #fbe9e5; color: #8f332a; }
+.admin-icon-action--labeled { padding-inline: 10px; }
+.admin-icon-action__icon { display: inline-flex; flex: 0 0 auto; }
 
 .admin-status-badge { display: inline-flex; min-height: 24px; align-items: center; padding: 4px 9px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 700; line-height: 1.2; }
 .admin-status-badge--success { background: var(--success-tint); color: #236c45; }
@@ -84,6 +92,7 @@
 @media (max-width: 600px) {
   .admin-page-header { align-items: flex-start; flex-direction: column; gap: var(--space-2); }
   .admin-page-header__actions { width: 100%; justify-content: flex-start; }
+  .admin-action-button { min-width: 0; }
   .admin-modal-backdrop { align-items: end; padding: 8px; }
   .admin-modal { width: 100%; max-height: calc(100dvh - 16px); border-radius: var(--radius-dialog) var(--radius-dialog) 12px 12px; }
   .admin-modal__header, .admin-modal__body { padding: 17px; }

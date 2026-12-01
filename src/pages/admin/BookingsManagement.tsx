@@ -8,6 +8,7 @@ import {
 } from "../../services/adminApi";
 import { ApiError } from "../../services/api";
 import { ActionButton } from "../../components/common/ActionButton";
+import { IconActionButton } from "../../components/common/IconActionButton";
 import { AdminPageHeader } from "../../components/common/AdminPageHeader";
 import { AdminTable } from "../../components/common/AdminTable";
 import { Button } from "../../components/common/Button";
@@ -387,14 +388,7 @@ export function BookingsManagement() {
                     <td>
                       <div className="management-actions">
                         {renderActions(booking)}
-                        <button
-                          type="button"
-                          className="management-icon-button"
-                          onClick={() => setSelected(booking)}
-                          aria-label={`View booking #${booking.id}`}
-                        >
-                          <Eye size={16} />
-                        </button>
+                        <IconActionButton icon={<Eye size={16} />} label={`View booking #${booking.id}`} onClick={() => setSelected(booking)} />
                       </div>
                     </td>
                   </tr>

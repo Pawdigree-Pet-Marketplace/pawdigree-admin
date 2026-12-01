@@ -21,7 +21,6 @@ import {
   Search,
   Eye,
   CheckCircle,
-  XCircle,
   Clock,
   FileText,
   Building2,
@@ -30,7 +29,6 @@ import {
   Phone,
   Mail,
   AlertTriangle,
-  RotateCcw,
   LoaderCircle,
 } from "lucide-react";
 import "./VendorApplicationsPage.css";
@@ -635,7 +633,7 @@ export function VendorApplicationsPage() {
                       onClick={() => openReview(application)}
                     >
                       <Eye size={16} />
-                      Review
+                      View
                     </Button>
                   </td>
                 </tr>
@@ -831,8 +829,6 @@ export function VendorApplicationsPage() {
                   <ActionButton
                     type="button"
                     tone="approve"
-                    className="vendor-action-button approve-action"
-                    icon={<CheckCircle size={17} />}
                     onClick={approveVendor}
                     disabled={submittingDecision}
                   >
@@ -842,7 +838,6 @@ export function VendorApplicationsPage() {
                   <Button
                     type="button"
                     variant="secondary"
-                    className="vendor-action-button changes-action"
                     onClick={requestChanges}
                     disabled={submittingDecision}
                   >
@@ -857,7 +852,6 @@ export function VendorApplicationsPage() {
                   <Button
                     type="button"
                     variant="secondary"
-                    className="vendor-action-button changes-action"
                     onClick={requestChanges}
                     disabled={submittingDecision}
                   >
@@ -868,8 +862,6 @@ export function VendorApplicationsPage() {
                   <ActionButton
                     type="button"
                     tone="reject"
-                    className="vendor-action-button suspend-action"
-                    icon={<XCircle size={17} />}
                     onClick={suspendVendor}
                     disabled={submittingDecision}
                   >
@@ -882,8 +874,6 @@ export function VendorApplicationsPage() {
                 <ActionButton
                   type="button"
                   tone="approve"
-                  className="vendor-action-button approve-action"
-                  icon={<RotateCcw size={17} />}
                   onClick={reapproveVendor}
                   disabled={submittingDecision}
                 >

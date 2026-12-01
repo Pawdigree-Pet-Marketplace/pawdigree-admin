@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { FormEvent } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ActionButton } from "../components/common/ActionButton";
+import { IconActionButton } from "../components/common/IconActionButton";
 import { AdminPageHeader } from "../components/common/AdminPageHeader";
 import { AdminTable } from "../components/common/AdminTable";
 import { Button } from "../components/common/Button";
@@ -52,10 +53,11 @@ describe("Button", () => {
 
 describe("ActionButton", () => {
   it.each(["approve", "reject", "neutral"] as const)("renders a labelled %s action", (tone) => {
-    render(<ActionButton tone={tone} icon={<span>icon</span>}>Continue</ActionButton>);
+    render(<ActionButton tone={tone}>Continue</ActionButton>);
     const button = screen.getByRole("button", { name: "Continue" });
     expect(button).toHaveClass(`admin-action-button--${tone}`);
-    expect(within(button).getByText("icon").parentElement).toHaveAttribute("aria-hidden", "true");
+    expect(button).not.toHaveTextContent(/[✓✕]/);
+    expect(button.querySelector("svg")).not.toBeInTheDocument();
   });
 
   it("passes loading, disabled, and click behavior through", async () => {
@@ -66,6 +68,27 @@ describe("ActionButton", () => {
     expect(button).toBeDisabled();
     await user.click(button);
     expect(onClick).not.toHaveBeenCalled();
+  });
+});
+
+describe("IconActionButton", () => {
+  it("provides a consistent accessible icon button with a tooltip", async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(<IconActionButton icon={<span>icon</span>} label="Edit Milo" onClick={onClick} />);
+    const button = screen.getByRole("button", { name: "Edit Milo" });
+    expect(button).toHaveAttribute("title", "Edit Milo");
+    expect(button).toHaveClass("admin-icon-action");
+    await user.click(button);
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it("can show a short label and a destructive tone", () => {
+    render(<IconActionButton icon={<span>trash</span>} label="Deactivate Milo" visibleLabel="Deactivate" tone="danger" />);
+    const button = screen.getByRole("button", { name: "Deactivate Milo" });
+    expect(button).toHaveAttribute("title", "Deactivate Milo");
+    expect(button).toHaveClass("admin-icon-action--danger", "admin-icon-action--labeled");
+    expect(within(button).getByText("Deactivate")).toBeInTheDocument();
   });
 });
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Check, RefreshCw, X } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { ActionButton } from "../components/common/ActionButton";
 import { AdminPageHeader } from "../components/common/AdminPageHeader";
 import { AdminTable } from "../components/common/AdminTable";
@@ -107,8 +107,8 @@ export function AdoptionApplicationsPage() {
                 <td><StatusBadge tone={statusTone(application.status)}>{readable(application.status)}</StatusBadge></td>
                 <td>{application.created_at ? new Date(application.created_at).toLocaleDateString() : "—"}</td>
                 <td>{actionable ? <div className="adoption-applications-table__actions">
-                  <ActionButton tone="approve" icon={<Check size={15} />} onClick={() => openDecision(application, "APPROVED")}>Approve</ActionButton>
-                  <ActionButton tone="reject" icon={<X size={15} />} onClick={() => openDecision(application, "REJECTED")}>Reject</ActionButton>
+                  <ActionButton tone="approve" onClick={() => openDecision(application, "APPROVED")}>Approve</ActionButton>
+                  <ActionButton tone="reject" onClick={() => openDecision(application, "REJECTED")}>Reject</ActionButton>
                 </div> : application.decision_reason || "—"}</td>
               </tr>;
             })}</tbody>

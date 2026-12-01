@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Plus, Search, Pencil, Trash2, X, RefreshCw, Layers } from "lucide-react";
+import { Plus, Search, Pencil, Ban, X, RefreshCw, Layers } from "lucide-react";
 import { adminApi, type Category, type CategoryKind } from "../services/adminApi";
 import { ApiError } from "../services/api";
 import { AdminPageHeader } from "../components/common/AdminPageHeader";
@@ -10,6 +10,7 @@ import { ErrorState } from "../components/common/ErrorState";
 import { LoadingState } from "../components/common/LoadingState";
 import { SearchFilterBar } from "../components/common/SearchFilterBar";
 import { StatusBadge } from "../components/common/StatusBadge";
+import { IconActionButton } from "../components/common/IconActionButton";
 import "./AdminManagement.css";
 
 const messageFor = (error: unknown) => error instanceof ApiError ? error.message : "Something went wrong. Please try again.";
@@ -129,7 +130,7 @@ export function CategoriesManagement() {
         <AdminTable label="Categories" minWidth={720} className="management-table"><thead><tr><th scope="col">Category</th><th scope="col">Kind</th><th scope="col">Description</th><th scope="col">Status</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead><tbody>{visible.map((category) => <tr key={category.id}>
           <td className="management-name">{category.name}</td><td>{kindLabels[category.kind]}</td><td className="management-description">{category.description || "—"}</td>
           <td><StatusBadge tone={category.is_active ? "success" : "neutral"}>{category.is_active ? "Active" : "Inactive"}</StatusBadge></td>
-          <td><div className="management-actions"><button type="button" className="management-icon-button" onClick={() => startEdit(category)} aria-label={`Edit ${category.name}`}><Pencil size={16} /></button><button type="button" className={`management-icon-button${category.is_active ? " danger" : ""}`} disabled={workingId === category.id} onClick={() => void changeActiveState(category)} aria-label={`${category.is_active ? "Deactivate" : "Activate"} ${category.name}`}>{category.is_active ? <Trash2 size={16} /> : <RefreshCw size={16} />}</button></div></td>
+          <td><div className="management-actions"><IconActionButton icon={<Pencil size={16} />} label={`Edit ${category.name}`} visibleLabel="Edit" onClick={() => startEdit(category)} /><IconActionButton icon={category.is_active ? <Ban size={16} /> : <RefreshCw size={16} />} label={`${category.is_active ? "Deactivate" : "Activate"} ${category.name}`} tone={category.is_active ? "danger" : "neutral"} disabled={workingId === category.id} onClick={() => void changeActiveState(category)} /></div></td>
         </tr>)}</tbody></AdminTable>}
     </div>
     {creating && <div className="management-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) closeForm(); }}><form className="management-modal" onSubmit={save}>

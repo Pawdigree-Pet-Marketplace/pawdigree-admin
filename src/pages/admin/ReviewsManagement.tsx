@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { Check, ChevronDown, Eye, Flag, RefreshCw, X } from "lucide-react";
+import { Check, ChevronDown, Eye, Flag, RefreshCw, Trash2, X } from "lucide-react";
 import {
   adminApi,
   type Paged,
@@ -10,6 +10,7 @@ import { ApiError } from "../../services/api";
 import { Modal } from "../../components/common/Modal";
 import { FormField } from "../../components/common/FormField";
 import { Button } from "../../components/common/Button";
+import { IconActionButton } from "../../components/common/IconActionButton";
 import { AdminTable } from "../../components/common/AdminTable";
 import { AdminPageHeader } from "../../components/common/AdminPageHeader";
 import { StatusBadge } from "../../components/common/StatusBadge";
@@ -421,23 +422,25 @@ export function ReviewsManagement() {
     if (report.status !== "PENDING") return null;
     return (
       <>
-        <button
+        <Button
           type="button"
-          className="rv-btn-secondary rv-action"
+          variant="secondary"
           disabled={workingId === report.id}
           onClick={() => dismissReport(report)}
         >
           Dismiss
-        </button>
+        </Button>
         {report.itemType !== "GENERAL" && (
-          <button
+          <Button
             type="button"
-            className="rv-btn-reject"
+            variant="danger"
+            title="Remove reported content"
             disabled={workingId === report.id}
             onClick={() => removeReported(report)}
           >
+            <Trash2 size={16} aria-hidden="true" />
             Remove
-          </button>
+          </Button>
         )}
       </>
     );
@@ -575,14 +578,7 @@ export function ReviewsManagement() {
                     <td>
                       <div className="rv-actions">
                         {renderActions(report)}
-                        <button
-                          type="button"
-                          className="rv-icon-btn"
-                          onClick={() => setSelected(report)}
-                          aria-label={`View report #${report.id}`}
-                        >
-                          <Eye size={16} />
-                        </button>
+                        <IconActionButton icon={<Eye size={16} />} label={`View report #${report.id}`} onClick={() => setSelected(report)} />
                       </div>
                     </td>
                   </tr>

@@ -7,7 +7,6 @@ import {
   type FormEvent,
 } from "react";
 import {
-  Check,
   RefreshCw,
   Search,
   Store,
@@ -292,7 +291,6 @@ export function ServiceManagementPage() {
                         <ActionButton
                           type="button"
                           tone="approve"
-                          icon={<Check size={17} />}
                           title="Approve service"
                           aria-label={`Approve ${service.name}`}
                           disabled={reviewingId !== null}
@@ -302,7 +300,6 @@ export function ServiceManagementPage() {
                         <ActionButton
                           type="button"
                           tone="reject"
-                          icon={<X size={17} />}
                           title="Reject service"
                           aria-label={`Reject ${service.name}`}
                           disabled={reviewingId !== null}

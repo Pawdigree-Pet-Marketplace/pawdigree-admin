@@ -9,11 +9,11 @@ import {
 import {
   Check,
   Pencil,
+  Ban,
   Plus,
   RefreshCw,
   Search,
   Store,
-  Trash2,
   X,
 } from "lucide-react";
 
@@ -26,7 +26,9 @@ import {
 import { ApiError } from "../services/api";
 import { AdminPageHeader } from "../components/common/AdminPageHeader";
 import { AdminTable } from "../components/common/AdminTable";
+import { ActionButton } from "../components/common/ActionButton";
 import { Button } from "../components/common/Button";
+import { IconActionButton } from "../components/common/IconActionButton";
 import { EmptyState } from "../components/common/EmptyState";
 import { ErrorState } from "../components/common/ErrorState";
 import { LoadingState } from "../components/common/LoadingState";
@@ -442,64 +444,18 @@ export function MerchandiseManagementPage() {
 
                       <td data-label="Actions">
                         <div className="merchandise-actions">
-                        <button
-                          type="button"
-                          className="admin-row-action"
-                          aria-label={`Edit ${product.name}`}
-                          onClick={() => openEdit(product)}
-                        >
-                          <Pencil size={16} />
-                        </button>
+                        <IconActionButton icon={<Pencil size={16} />} label={`Edit ${product.name}`} onClick={() => openEdit(product)} />
 
                         {product.is_active ? (
-                          <button
-                            type="button"
-                            className="admin-row-action"
-                            aria-label={`Deactivate ${product.name}`}
-                            onClick={() => void deactivate(product)}
-                          >
-                            <Trash2 size={16} />
-                          </button>
+                          <IconActionButton icon={<Ban size={16} />} label={`Deactivate ${product.name}`} tone="danger" onClick={() => void deactivate(product)} />
                         ) : (
-                          <button
-                            type="button"
-                            className="admin-row-action"
-                            aria-label={`Activate ${product.name}`}
-                            onClick={() => void activate(product)}
-                          >
-                            <Check size={16} />
-                          </button>
+                          <IconActionButton icon={<Check size={16} />} label={`Activate ${product.name}`} onClick={() => void activate(product)} />
                         )}
 
                         {isPending && (
                           <>
-                            <button
-                              type="button"
-                              className="admin-row-action"
-                              title="Approve product"
-                              aria-label={`Approve ${product.name}`}
-                              disabled={reviewingId === product.id}
-                              onClick={() =>
-                                void approveProduct(product)
-                              }
-                            >
-                              <Check size={16} />
-                            </button>
-
-                            <button
-                              type="button"
-                              className="admin-row-action"
-                              title="Reject product"
-                              aria-label={`Reject ${product.name}`}
-                              disabled={reviewingId === product.id}
-                              onClick={() => {
-                                setRejectingProduct(product);
-                                setRejectionReason("");
-                                setError("");
-                              }}
-                            >
-                              <X size={16} />
-                            </button>
+                            <ActionButton type="button" tone="approve" disabled={reviewingId === product.id} onClick={() => void approveProduct(product)}>Approve</ActionButton>
+                            <ActionButton type="button" tone="reject" disabled={reviewingId === product.id} onClick={() => { setRejectingProduct(product); setRejectionReason(""); setError(""); }}>Reject</ActionButton>
                           </>
                         )}
                         </div>
@@ -559,9 +515,9 @@ export function MerchandiseManagementPage() {
               </label>
 
               <div className="admin-form-actions">
-                <button
+                <ActionButton
                   type="submit"
-                  className="admin-btn admin-btn-save"
+                  tone="reject"
                   disabled={
                     reviewingId === rejectingProduct.id ||
                     !rejectionReason.trim()
@@ -569,8 +525,8 @@ export function MerchandiseManagementPage() {
                 >
                   {reviewingId === rejectingProduct.id
                     ? "Rejecting…"
-                    : "Confirm rejection"}
-                </button>
+                    : "Reject"}
+                </ActionButton>
 
                 <button
                   type="button"

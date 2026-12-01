@@ -5,6 +5,7 @@ import {
   ArrowDownUp,
   CheckCircle2,
   Clock3,
+  Eye,
   Package,
   PawPrint,
   RefreshCw,
@@ -17,6 +18,7 @@ import { ApiError } from "../../services/api";
 import { AdminPageHeader } from "../../components/common/AdminPageHeader";
 import { AdminTable } from "../../components/common/AdminTable";
 import { Button } from "../../components/common/Button";
+import { IconActionButton } from "../../components/common/IconActionButton";
 import { EmptyState } from "../../components/common/EmptyState";
 import { ErrorState } from "../../components/common/ErrorState";
 import { LoadingState } from "../../components/common/LoadingState";
@@ -614,12 +616,12 @@ useEffect(() => {
                     </td>
 
                     <td>
-                      <button
-                        className="orders-view-button"
+                      <IconActionButton
+                        icon={<Eye size={16} />}
+                        label={`View order ${order.reference}`}
+                        visibleLabel="View"
                         onClick={() => setSelectedOrder(order)}
-                      >
-                        View
-                      </button>
+                      />
                     </td>
                   </tr>
                 ))}

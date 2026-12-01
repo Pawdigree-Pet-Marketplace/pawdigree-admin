@@ -119,7 +119,7 @@ describe("VendorApplicationsPage", () => {
 
     // Open the application review panel first.
    fireEvent.click(
-  screen.getAllByRole("button", { name: /^review$/i })[0],
+  screen.getAllByRole("button", { name: /^view$/i })[0],
 );
 
     // Wait for the review panel before looking for its Approve button.
@@ -154,7 +154,7 @@ describe("VendorApplicationsPage", () => {
     render(<VendorApplicationsPage />);
     expect(await screen.findByText("Happy Paws")).toBeInTheDocument();
 
-    fireEvent.click(screen.getAllByRole("button", { name: /^review$/i })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: /^view$/i })[0]);
     expect(await screen.findByRole("dialog", { name: "Review Vendor" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /request changes/i }));
 
