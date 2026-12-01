@@ -14,7 +14,7 @@
   color: #2c302f;
   font-size: 28px;
   font-weight: 700;
-  font-family: Fredoka, sans-serif;
+  font-family: var(--font-heading);
 }
 
 .reports-header p {
