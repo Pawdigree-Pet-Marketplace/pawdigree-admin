@@ -7,13 +7,22 @@ import {
   type VendorDocument,
 } from "../services/adminApi";
 import { ApiError } from "../services/api";
+import { ActionButton } from "../components/common/ActionButton";
+import { AdminPageHeader } from "../components/common/AdminPageHeader";
+import { AdminTable } from "../components/common/AdminTable";
+import { Button } from "../components/common/Button";
+import { EmptyState } from "../components/common/EmptyState";
+import { ErrorState } from "../components/common/ErrorState";
+import { LoadingState } from "../components/common/LoadingState";
+import { Modal } from "../components/common/Modal";
+import { SearchFilterBar } from "../components/common/SearchFilterBar";
+import { StatusBadge } from "../components/common/StatusBadge";
 import {
   Search,
   Eye,
   CheckCircle,
   XCircle,
   Clock,
-  ShieldCheck,
   FileText,
   Building2,
   Store,
@@ -400,58 +409,27 @@ export function VendorApplicationsPage() {
     void submitDecision("reapprove", "Approved");
   }
 
-  function getStatusClass(status: VendorStatus) {
+  function getStatusTone(status: VendorStatus) {
     switch (status) {
-      case "Pending":
-        return "status-pending";
-      case "Approved":
-        return "status-approved";
-      case "Changes Requested":
-        return "status-changes";
+      case "Pending": return "warning" as const;
+      case "Approved": return "success" as const;
+      case "Changes Requested": return "info" as const;
       case "Suspended":
-        return "status-suspended";
-      case "Rejected":
-        return "status-rejected";
-      default:
-        return "";
+      case "Rejected": return "danger" as const;
+      default: return "neutral" as const;
     }
   }
 
   return (
-    <div className="vendor-applications-page">
-      <div className="vendor-page-heading">
-        <div>
-          <p className="vendor-eyebrow">
-            ADMINISTRATION / VENDOR MANAGEMENT
-          </p>
-          <h1>Vendor Applications</h1>
-          <p className="vendor-page-description">
-            Review vendor applications, verify documents, and manage vendor
-            approval status.
-          </p>
-        </div>
-
-        <div className="vendor-heading-icon">
-          <ShieldCheck size={30} />
-        </div>
-      </div>
-
-      {loading && (
-        <div className="vendor-feedback" role="status">
-          Loading vendor applications...
-        </div>
-      )}
+    <section className="vendor-applications-page">
+      <AdminPageHeader
+        title="Vendor Applications"
+        breadcrumb="Administration / Vendor Management"
+        description="Review vendor applications, verify documents, and manage vendor approval status."
+      />
 
       {!loading && error && (
-        <div className="vendor-feedback vendor-feedback-error" role="alert">
-          <span>{error}</span>
-          <button
-            type="button"
-            onClick={() => void loadApplications()}
-          >
-            Try again
-          </button>
-        </div>
+        <ErrorState message={error}><Button variant="secondary" onClick={() => void loadApplications()}>Try again</Button></ErrorState>
       )}
 
       {feedback && !selectedApplication && (
@@ -566,6 +544,7 @@ export function VendorApplicationsPage() {
         </div>
 
         <div className="vendor-toolbar">
+          <SearchFilterBar>
           <div className="vendor-search">
             <Search size={19} />
             <input
@@ -591,18 +570,19 @@ export function VendorApplicationsPage() {
               </option>
             ))}
           </select>
+          </SearchFilterBar>
         </div>
 
-        <div className="vendor-table-wrapper">
-          <table className="vendor-applications-table">
+        {loading ? <LoadingState label="Loading vendor applications…" /> : error ? null : filteredApplications.length === 0 ? <EmptyState title="No matching vendor applications" message="Try changing the search text or selected status." /> : (
+          <AdminTable label="Vendor applications" minWidth={850} className="vendor-applications-table">
             <thead>
               <tr>
-                <th>Business</th>
-                <th>Owner</th>
-                <th>Business Type</th>
-                <th>Date Submitted</th>
-                <th>Status</th>
-                <th>Review</th>
+                <th scope="col">Business</th>
+                <th scope="col">Owner</th>
+                <th scope="col">Business Type</th>
+                <th scope="col">Date Submitted</th>
+                <th scope="col">Status</th>
+                <th scope="col">Review</th>
               </tr>
             </thead>
 
@@ -645,105 +625,58 @@ export function VendorApplicationsPage() {
                   <td>{application.submittedDate}</td>
 
                   <td>
-                    <span
-                      className={`vendor-status-badge ${getStatusClass(
-                        application.status,
-                      )}`}
-                    >
-                      {application.status}
-                    </span>
+                    <StatusBadge tone={getStatusTone(application.status)}>{application.status}</StatusBadge>
                   </td>
 
                   <td>
-                    <button
+                    <Button
                       type="button"
+                      variant="secondary"
                       className="vendor-review-button"
                       onClick={() => openReview(application)}
                     >
                       <Eye size={16} />
                       Review
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               ))}
 
-              {filteredApplications.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="vendor-empty-state">
-                    No vendor applications match your search or selected
-                    status.
-                  </td>
-                </tr>
-              )}
             </tbody>
-          </table>
-        </div>
+          </AdminTable>
+        )}
       </section>
 
       <div className="vendor-pagination">
-        <button
+        <Button variant="secondary"
           type="button"
           disabled={!previousPage || loading}
           onClick={() => setPage((currentPage) => currentPage - 1)}
         >
           Previous
-        </button>
+        </Button>
 
         <span>Page {page}</span>
 
-        <button
+        <Button variant="secondary"
           type="button"
           disabled={!nextPage || loading}
           onClick={() => setPage((currentPage) => currentPage + 1)}
         >
           Next
-        </button>
+        </Button>
       </div>
-            {selectedApplication && (
-        <div
-          className="vendor-review-overlay"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) {
-              closeReview();
-            }
-          }}
-        >
-          <section
-            className="vendor-review-panel"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="vendor-review-title"
-          >
-            <div className="vendor-review-header">
-              <div>
-                <p className="vendor-eyebrow">VENDOR APPLICATION</p>
-                <h2 id="vendor-review-title">Review Vendor</h2>
-              </div>
-
-              <button
-                type="button"
-                className="vendor-close-button"
-                onClick={closeReview}
-                disabled={submittingDecision}
-                aria-label="Close vendor review"
-              >
-                ×
-              </button>
-            </div>
-
+      {selectedApplication && (
+        <Modal open title="Review Vendor" onClose={closeReview} closeOnBackdrop>
+          <div className="vendor-review-panel">
+            <p className="vendor-eyebrow">VENDOR APPLICATION</p>
             <div className="vendor-review-business">
               <div className="vendor-business-avatar large-avatar">
                 <Building2 size={28} />
               </div>
               <div>
                 <h3>{selectedApplication.businessName}</h3>
-                <span
-                  className={`vendor-status-badge ${getStatusClass(
-                    selectedApplication.status,
-                  )}`}
-                >
-                  {selectedApplication.status}
-                </span>
+                <StatusBadge tone={getStatusTone(selectedApplication.status)}>{selectedApplication.status}</StatusBadge>
               </div>
             </div>
 
@@ -896,62 +829,67 @@ export function VendorApplicationsPage() {
             <div className="vendor-review-actions">
               {selectedApplication.status === "Pending" && (
                 <>
-                  <button
+                  <ActionButton
                     type="button"
+                    tone="approve"
                     className="vendor-action-button approve-action"
+                    icon={<CheckCircle size={17} />}
                     onClick={approveVendor}
                     disabled={submittingDecision}
                   >
-                    <CheckCircle size={17} />
                     Approve
-                  </button>
+                  </ActionButton>
 
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
                     className="vendor-action-button changes-action"
                     onClick={requestChanges}
                     disabled={submittingDecision}
                   >
                     <FileText size={17} />
                     Request Changes
-                  </button>
+                  </Button>
                 </>
               )}
 
               {selectedApplication.status === "Approved" && (
                 <>
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
                     className="vendor-action-button changes-action"
                     onClick={requestChanges}
                     disabled={submittingDecision}
                   >
                     <FileText size={17} />
                     Request Changes
-                  </button>
+                  </Button>
 
-                  <button
+                  <ActionButton
                     type="button"
+                    tone="reject"
                     className="vendor-action-button suspend-action"
+                    icon={<XCircle size={17} />}
                     onClick={suspendVendor}
                     disabled={submittingDecision}
                   >
-                    <XCircle size={17} />
                     Suspend
-                  </button>
+                  </ActionButton>
                 </>
               )}
 
               {selectedApplication.status === "Suspended" && (
-                <button
+                <ActionButton
                   type="button"
+                  tone="approve"
                   className="vendor-action-button approve-action"
+                  icon={<RotateCcw size={17} />}
                   onClick={reapproveVendor}
                   disabled={submittingDecision}
                 >
-                  <RotateCcw size={17} />
                   Re-approve
-                </button>
+                </ActionButton>
               )}
 
               {selectedApplication.status === "Changes Requested" && (
@@ -978,10 +916,10 @@ export function VendorApplicationsPage() {
                 <span>{feedback}</span>
               </div>
             )}
-          </section>
-        </div>
+          </div>
+        </Modal>
       )}
-    </div>
+    </section>
   );
 }
 

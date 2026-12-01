@@ -1,16 +1,16 @@
 
 .vendor-applications-page {
-  --paw-teal: #216c68;
-  --paw-teal-dark: #195753;
-  --paw-coral: #fb8665;
-  --paw-charcoal: #2c302f;
-  --paw-cream: #f7f3e8;
-  --paw-white: #ffffff;
+  --paw-teal: var(--teal);
+  --paw-teal-dark: var(--teal-dark);
+  --paw-coral: var(--coral);
+  --paw-charcoal: var(--ink);
+  --paw-cream: var(--sand);
+  --paw-white: var(--white);
 
   --paw-text: #2c302f;
-  --paw-muted: #737b78;
-  --paw-border: #e5e9e7;
-  --paw-background: #f8faf9;
+  --paw-muted: var(--gray);
+  --paw-border: var(--border);
+  --paw-background: var(--paper);
 
   --paw-green-light: #e8f5ef;
   --paw-green-dark: #18794e;
@@ -26,8 +26,6 @@
 
   width: 100%;
   min-width: 0;
-  min-height: 100vh;
-  padding: 32px;
   background: var(--paw-background);
   color: var(--paw-text);
   font-family: var(--font-body);
@@ -163,7 +161,7 @@
 
 .vendor-stats-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 18px;
   margin-bottom: 28px;
 }
@@ -289,6 +287,13 @@
   align-items: center;
   gap: 14px;
   padding: 0 26px 22px;
+}
+
+.vendor-toolbar .admin-search-filter-bar {
+  width: 100%;
+  flex: 1;
+  margin: 0;
+  padding: 0;
 }
 
 .vendor-search {
@@ -504,46 +509,6 @@
    STATUS BADGES
    ========================================= */
 
-.vendor-status-badge {
-  display: inline-flex;
-  max-width: 100%;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 800;
-  line-height: 1.4;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
-.vendor-status-badge.status-pending {
-  border-color: #f5d8a8;
-  background: #fff7e8;
-  color: #935b08;
-}
-
-.vendor-status-badge.status-approved {
-  border-color: #b9e5ca;
-  background: #eaf8ef;
-  color: #18794e;
-}
-
-.vendor-status-badge.status-changes {
-  border-color: #fed7aa;
-  background: #fff3e8;
-  color: #a44b17;
-}
-
-.vendor-status-badge.status-suspended {
-  border-color: #fecdca;
-  background: #fff0ef;
-  color: #b42318;
-}
-
 /* =========================================
    REVIEW BUTTON IN THE TABLE
    ========================================= */
@@ -615,51 +580,22 @@
    REVIEW MODAL OVERLAY
    ========================================= */
 
-.vendor-review-overlay {
-  position: fixed;
-  z-index: 1000;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow-y: auto;
-  padding: 24px;
-  background: rgb(28 37 34 / 58%);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-}
-
 /* =========================================
    REVIEW PANEL
    ========================================= */
 
 .vendor-review-panel {
-  width: 100%;
-  max-width: 620px;
-  max-height: calc(100vh - 48px);
-  max-height: calc(100dvh - 48px);
-  overflow-y: auto;
-  padding: 28px;
-  border: 1px solid rgb(255 255 255 / 70%);
-  border-radius: 20px;
-  background: #ffffff;
-  box-shadow: 0 24px 80px rgb(0 0 0 / 20%);
+  min-width: 0;
   scrollbar-width: thin;
-  scrollbar-color: #cbd9d4 transparent;
-  animation: vendor-panel-appear 0.2s ease-out;
+  overflow-wrap: anywhere;
 }
 
-@keyframes vendor-panel-appear {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.99);
-  }
+.vendor-review-panel > .vendor-eyebrow { margin-bottom: 0; }
 
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
+/* The shared modal body is the single scroll owner for long reviews. */
+.admin-modal-backdrop:has(.vendor-review-panel) { overflow: hidden; }
+.admin-modal:has(.vendor-review-panel) { display: flex; flex-direction: column; overflow: hidden; }
+.admin-modal:has(.vendor-review-panel) .admin-modal__body { min-height: 0; overflow-y: auto; }
 
 .vendor-review-header {
   display: flex;
@@ -1031,10 +967,6 @@
    ========================================= */
 
 @media (max-width: 1100px) {
-  .vendor-applications-page {
-    padding: 24px;
-  }
-
   .vendor-stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
@@ -1059,10 +991,6 @@
    ========================================= */
 
 @media (max-width: 600px) {
-  .vendor-applications-page {
-    padding: 17px 13px;
-  }
-
   .vendor-page-heading {
     align-items: flex-start;
     gap: 12px;
@@ -1150,6 +1078,11 @@
     padding: 0 15px 17px;
   }
 
+  .vendor-toolbar .admin-search-filter-bar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
   .vendor-search {
     flex: auto;
     width: 100%;
@@ -1157,22 +1090,6 @@
 
   .vendor-status-filter {
     width: 100%;
-  }
-
-  .vendor-review-overlay {
-    align-items: flex-start;
-    padding: 10px;
-  }
-
-  .vendor-review-panel {
-    max-height: calc(100vh - 20px);
-    max-height: calc(100dvh - 20px);
-    padding: 19px 15px;
-    border-radius: 16px;
-  }
-
-  .vendor-review-header h2 {
-    font-size: 22px;
   }
 
   .vendor-review-business {
@@ -1206,15 +1123,6 @@
    ========================================= */
 
 @media (max-width: 360px) {
-  .vendor-applications-page {
-    padding-right: 9px;
-    padding-left: 9px;
-  }
-
-  .vendor-page-heading h1 {
-    font-size: 23px;
-  }
-
   .vendor-stat-card {
     flex-direction: column;
     gap: 9px;
@@ -1225,9 +1133,6 @@
     gap: 10px;
   }
 
-  .vendor-review-panel {
-    padding: 16px 12px;
-  }
 }
 
 /* =========================================
