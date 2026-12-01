@@ -1,0 +1,56 @@
+.admin-shell .admin-topbar {
+  left: 272px;
+  right: 10px;
+}
+
+.admin-shell .admin-topbar-spacer,
+.admin-shell .admin-page-content {
+  margin-left: 262px;
+}
+
+.admin-shell.sidebar-collapsed .admin-topbar {
+  left: 108px;
+}
+
+.admin-shell.sidebar-collapsed .admin-topbar-spacer,
+.admin-shell.sidebar-collapsed .admin-page-content {
+  margin-left: 98px;
+}
+
+.admin-topbar-spacer {
+  height: 86px;
+}
+
+.admin-page-content {
+  padding: 12px var(--space-3) var(--space-3);
+}
+
+@media (max-width: 1024px) {
+  .admin-shell .admin-topbar,
+  .admin-shell.sidebar-collapsed .admin-topbar {
+    left: 10px;
+    right: 10px;
+  }
+
+  .admin-shell .admin-topbar-spacer,
+  .admin-shell.sidebar-collapsed .admin-topbar-spacer {
+    height: 82px;
+    margin-left: 0;
+  }
+
+  .admin-shell .admin-page-content,
+  .admin-shell.sidebar-collapsed .admin-page-content {
+    margin-left: 0;
+    padding: 10px 12px 96px;
+  }
+}
+
+@media (max-width: 520px) {
+  .admin-topbar-spacer {
+    height: 78px;
+  }
+
+  .admin-page-content {
+    padding-inline: 8px;
+  }
+}

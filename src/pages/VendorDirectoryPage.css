@@ -1,0 +1,125 @@
+.vendor-directory-table-scroll {
+  overflow-x: hidden;
+}
+
+.vendor-directory-table {
+  width: 100%;
+  table-layout: fixed;
+  white-space: normal;
+}
+
+.vendor-directory-table col:nth-child(1) { width: 19%; }
+.vendor-directory-table col:nth-child(2) { width: 17%; }
+.vendor-directory-table col:nth-child(3) { width: 15%; }
+.vendor-directory-table col:nth-child(4) { width: 14%; }
+.vendor-directory-table col:nth-child(5) { width: 23%; }
+.vendor-directory-table col:nth-child(6) { width: 12%; }
+
+.vendor-directory-table th,
+.vendor-directory-table td {
+  padding: 12px 9px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.4;
+}
+
+.vendor-directory-cell-content {
+  min-width: 0;
+}
+
+.vendor-directory-cell-content strong,
+.vendor-directory-cell-content span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.vendor-directory-cell-content strong {
+  margin-bottom: 4px;
+}
+
+.vendor-directory-table .admin-table-secondary {
+  white-space: normal;
+  line-height: 1.4;
+}
+
+@media (max-width: 900px) {
+  .vendor-directory-table-scroll {
+    overflow: visible;
+  }
+
+  .vendor-directory-table,
+  .vendor-directory-table tbody {
+    display: block;
+  }
+
+  .vendor-directory-table colgroup {
+    display: none;
+  }
+
+  .vendor-directory-table__head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .vendor-directory-table tbody {
+    display: grid;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .vendor-directory-table tbody tr {
+    display: block;
+    min-width: 0;
+    padding: 8px 14px;
+    border: 1px solid #e2e8e4;
+    border-radius: 10px;
+    background: #fff;
+  }
+
+  .vendor-directory-table td {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: minmax(94px, .36fr) minmax(0, 1fr);
+    gap: 12px;
+    padding: 10px 0;
+    border: 0;
+    border-bottom: 1px solid #edf0ee;
+  }
+
+  .vendor-directory-table td:last-child {
+    border-bottom: 0;
+  }
+
+  .vendor-directory-table td:not(.vendor-directory-state-cell)::before {
+    content: attr(data-label);
+    color: #727d77;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .vendor-directory-table .vendor-directory-state-cell {
+    display: block;
+    border: 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .vendor-directory-table tbody {
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .vendor-directory-table tbody tr {
+    padding-inline: 10px;
+  }
+
+  .vendor-directory-table td {
+    grid-template-columns: minmax(76px, .3fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+}

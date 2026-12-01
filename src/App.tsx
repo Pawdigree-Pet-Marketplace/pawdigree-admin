@@ -1,122 +1,280 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
 
-function App() {
-  const [count, setCount] = useState(0)
+import AdminLayout from "./components/layout/AdminLayout";
+import { AdminDashboard } from "./pages/AdminDashboard";
+import AdminForm from "./components/AdminForm";
+import AdminLoginPage from "./pages/auth/AdminLoginPage";
+import AdminAccessGate from "./components/auth/AdminAccessGate";
+import { SuperAdminRoute } from "./components/auth/SuperAdminRoute";
+import { BookingsManagement } from "./pages/admin/BookingsManagement";
+import { isSuperAdmin } from "./services/adminRoles";
+import UserManagement from "./pages/auth/UserManagement";
+import { PetListingsManagementPage } from "./pages/auth/PetListingsManagementPage";
+import VendorApplicationsPage from "./pages/VendorApplicationsPage";
+import { CategoriesManagement } from "./pages/CategoriesManagement";
+import AuditLogsPage from "./pages/admin/AuditLogsPage";
+import MarketplacePerformancePage from "./pages/admin/MarketplacePerformancePage";
+import ReportsPage from "./pages/admin/ReportsPage";
+import AnalyticsPage from "./pages/admin/AnalyticsPage";
+import { ReviewsManagement } from "./pages/admin/ReviewsManagement";
+import OrdersManagementPage from "./pages/admin/OrdersManagementPage";
+import AdminManagement from "./pages/auth/AdminManagement";
+import { UnavailableAdminFeature } from "./pages/UnavailableAdminFeature";
+import { AdoptionApplicationsPage } from "./pages/AdoptionApplicationsPage";
+import { AdminNotificationsPage } from "./pages/AdminNotificationsPage";
+import { AdminProfilePage } from "./pages/AdminProfilePage";
+import { VendorDirectoryPage } from "./pages/VendorDirectoryPage";
+import { MerchandiseManagementPage } from "./pages/MerchandiseManagementPage";
+import { ServiceManagementPage } from "./pages/ServiceManagementPage";
+import {
+  ChangeAdminPasswordPage,
+  ForgotAdminPasswordPage,
+  ResetAdminPasswordPage,
+  SetAdminPasswordPage,
+} from "./pages/auth/AdminPasswordPages";
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+const PAGE_INFO: Record<string, { title: string }> = {
+  "/": {
+    title: "Admin Dashboard",
+  },
+  "/dashboard": {
+    title: "Admin Dashboard",
+  },
+  "/admin": {
+    title: "Admin Dashboard",
+  },
+  "/admin/dashboard": {
+    title: "Admin Dashboard",
+  },
+  "/admin-form": {
+    title: "Admin Management",
+  },
+  "/admin/management": { title: "Admin Management" },
+  "/admin/management/new": { title: "Create Administrator" },
+  "/admin/vendors/list": { title: "Vendors" },
+  "/admin/vendors": {
+    title: "Vendor Applications",
+  },
+  "/admin/listings/categories": {
+    title: "Categories Management",
+  },
+  "/admin/listings/approval": {
+    title: "Pet Management",
+  },
+  "/admin/listings/pets": {
+    title: "Pet Management",
+  },
+  "/admin/listings/merch": { title: "Merchandise" },
+  "/admin/orders": {
+    title: "Orders Management",
+  },
+  "/admin/audit": {
+    title: "Audit Logs",
+  },
+  "/admin/bookings": {
+    title: "Bookings",
+  },
+  "/admin/analytics": {
+    title: "Analytics",
+  },
+  "/admin/reports": {
+    title: "Platform Reports",
+  },
+  "/admin/reviews": {
+    title: "Reviews & Reports",
+  },
+  "/admin/listings/services": { title: "Services" },
+  "/admin/adoptions": { title: "Adoption Applications" },
+  "/admin/notifications": { title: "Notifications" },
+  "/admin/profile": { title: "My Profile" },
+  "/admin/settings/security": { title: "Security" },
+};
 
-      <div className="ticks"></div>
+function Layout() {
+  const location = useLocation();
+  const navigate = useNavigate();
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+  if (location.pathname === "/login") {
+    return <AdminLoginPage />;
+  }
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+  if (location.pathname === "/set-password") return <SetAdminPasswordPage />;
+  if (location.pathname === "/forgot-password")
+    return <ForgotAdminPasswordPage />;
+  if (
+    location.pathname === "/reset-password" ||
+    location.pathname === "/reset-password/"
   )
+    return <ResetAdminPasswordPage />;
+
+  const accessToken =
+    localStorage.getItem("access") || localStorage.getItem("accessToken");
+
+  if (!accessToken) {
+    return <Navigate to="/login" replace />;
+  }
+
+  function handleLogout() {
+    localStorage.removeItem("access");
+    localStorage.removeItem("refresh");
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("refreshToken");
+    localStorage.removeItem("role");
+    localStorage.removeItem("pawdigree_active_role");
+
+    navigate("/login", { replace: true });
+  }
+
+  const page = PAGE_INFO[location.pathname] || {
+    title: "Admin Dashboard",
+  };
+
+  const operationalFeatures: Record<string, string> = {
+    "/admin/customers": "Customers",
+
+    "/admin/payments": "Payments & Transactions",
+    "/admin/support": "Customer Support",
+    "/admin/roles": "Roles & Permissions",
+
+    "/admin/system-settings": "System Settings",
+    "/admin/configuration": "Platform Configuration",
+  };
+  const isSuperAdminPath = [
+    "/admin/management",
+    "/admin/management/new",
+    "/admin-form",
+    "/admin/roles",
+    "/admin/system-settings",
+    "/admin/configuration",
+  ].includes(location.pathname);
+  return (
+    <AdminAccessGate>
+      <AdminLayout
+        currentPath={location.pathname}
+        onLogout={handleLogout}
+        roleLabel={isSuperAdmin() ? "Super Admin" : "Admin"}
+        title={page.title}
+      >
+          <Routes>
+            <Route path="/" element={<AdminDashboard />} />
+            <Route path="/dashboard" element={<AdminDashboard />} />
+            <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/admin/dashboard" element={<AdminDashboard />} />
+            <Route
+              path="/admin/management"
+              element={
+                <SuperAdminRoute>
+                  <AdminManagement />
+                </SuperAdminRoute>
+              }
+            />
+            <Route
+              path="/admin/management/new"
+              element={
+                <SuperAdminRoute>
+                  <AdminForm />
+                </SuperAdminRoute>
+              }
+            />
+            <Route
+              path="/admin-form"
+              element={
+                <SuperAdminRoute>
+                  <AdminForm />
+                </SuperAdminRoute>
+              }
+            />
+            <Route path="/admin/vendors" element={<VendorApplicationsPage />} />
+            <Route
+              path="/admin/users"
+              element={
+                <SuperAdminRoute>
+                  <UserManagement />
+                </SuperAdminRoute>
+              }
+            />
+            <Route
+              path="/admin/vendors/list"
+              element={<VendorDirectoryPage />}
+            />
+            <Route
+              path="/admin/listings/pets"
+              element={<PetListingsManagementPage />}
+            />
+            <Route
+              path="/admin/listings/merch"
+              element={<MerchandiseManagementPage />}
+            />
+            <Route
+              path="/admin/listings/services"
+              element={<ServiceManagementPage />}
+            />
+            <Route
+              path="/admin/listings/categories"
+              element={<CategoriesManagement />}
+            />
+            <Route
+              path="/admin/listings/approval"
+              element={<Navigate to="/admin/listings/pets" replace />}
+            />
+            <Route
+              path="/admin/adoptions"
+              element={<AdoptionApplicationsPage />}
+            />
+            <Route
+              path="/admin/notifications"
+              element={<AdminNotificationsPage />}
+            />
+            <Route path="/admin/orders" element={<OrdersManagementPage />} />
+            <Route path="/admin/bookings" element={<BookingsManagement />} />
+            <Route path="/admin/audit" element={<AuditLogsPage />} />
+           <Route  path="/admin/marketplace-performance" element={<MarketplacePerformancePage />}/>
+           <Route path="/admin/analytics" element={<AnalyticsPage />} />
+           <Route path="/admin/reports" element={<ReportsPage />} />
+           <Route path="/admin/reviews" element={<ReviewsManagement />} />
+            <Route path="/admin/profile" element={<AdminProfilePage />} />
+            <Route
+              path="/admin/settings/security"
+              element={<ChangeAdminPasswordPage />}
+            />
+            {Object.entries(operationalFeatures).map(([path, title]) => (
+              <Route
+                key={path}
+                path={path}
+                element={
+                  isSuperAdminPath ? (
+                    <SuperAdminRoute>
+                      <UnavailableAdminFeature title={title} />
+                    </SuperAdminRoute>
+                  ) : (
+                    <UnavailableAdminFeature title={title} />
+                  )
+                }
+              />
+            ))}
+            <Route
+              path="*"
+              element={<Navigate to="/admin/dashboard" replace />}
+            />
+          </Routes>
+      </AdminLayout>
+    </AdminAccessGate>
+  );
 }
 
-export default App
+function App() {
+  return (
+    <BrowserRouter>
+      <Layout />
+    </BrowserRouter>
+  );
+}
+
+export default App;
