@@ -8,7 +8,7 @@ import {
   Pencil,
   RefreshCw,
   CheckCircle,
-  XCircle,
+  Ban,
   ChevronLeft,
   ChevronRight,
   X,
@@ -21,6 +21,7 @@ import {
   updateAdministrator,
   type AdminAccount,
 } from "../../services/adminManagementApi";
+import { IconActionButton } from "../../components/common/IconActionButton";
 import "../AdminManagement.css";
 
 export default function AdminManagement() {
@@ -199,9 +200,6 @@ export default function AdminManagement() {
     <main className="admin-management-page">
       <section className="admin-management-heading">
         <div>
-          <p className="admin-management-breadcrumb">
-            Admin / User Management / Admin Management
-          </p>
           <h1>Admin Management</h1>
           <p className="admin-management-description">
             Manage administrator accounts and their profile information.
@@ -376,32 +374,8 @@ export default function AdminManagement() {
                         : "—"}
                     </td>
                     <td>
-                      <button
-                        type="button"
-                        className="admin-row-action"
-                        title="Edit administrator"
-                        aria-label={`Edit ${admin.first_name} ${admin.last_name}`}
-                        onClick={() => void handleEdit(admin)}
-                      >
-                        <Pencil size={16} />
-                      </button>
-                      <button
-                        type="button"
-                        className="admin-row-action"
-                        title={admin.is_active ? "Deactivate" : "Activate"}
-                        aria-label={
-                          admin.is_active
-                            ? `Deactivate ${admin.username}`
-                            : `Activate ${admin.username}`
-                        }
-                        onClick={() => void handleStatusChange(admin)}
-                      >
-                        {admin.is_active ? (
-                          <XCircle size={16} />
-                        ) : (
-                          <CheckCircle size={16} />
-                        )}
-                      </button>
+                      <IconActionButton icon={<Pencil size={16} />} label={`Edit ${admin.first_name} ${admin.last_name}`} onClick={() => void handleEdit(admin)} />
+                      <IconActionButton icon={admin.is_active ? <Ban size={16} /> : <CheckCircle size={16} />} label={`${admin.is_active ? "Deactivate" : "Activate"} ${admin.username}`} tone={admin.is_active ? "danger" : "neutral"} onClick={() => void handleStatusChange(admin)} />
                     </td>
                   </tr>
                 ))

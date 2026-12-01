@@ -9,9 +9,17 @@ import {
   PawPrint,
   ShieldCheck,
   Store,
+  ShoppingCart,
+  RefreshCw,
 } from "lucide-react";
 import { adminApi, type PendingPet, type VendorApplicationApi } from "../services/adminApi";
 import { ApiError } from "../services/api";
+import { AdminTable } from "../components/common/AdminTable";
+import { Button } from "../components/common/Button";
+import { EmptyState } from "../components/common/EmptyState";
+import { ErrorState } from "../components/common/ErrorState";
+import { LoadingState } from "../components/common/LoadingState";
+import { StatusBadge } from "../components/common/StatusBadge";
 import "./AdminDashboard.css";
 import { Package } from "lucide-react";
 const errorMessage = (error: unknown) => error instanceof ApiError ? error.message : "Something went wrong. Please try again.";
@@ -70,13 +78,13 @@ export const AdminDashboard = () => {
       name: petName(pet),
       type: "Pet listing",
       submitted: formatDate(pet.created_at),
-      href: "/admin/listings/approval",
+    href: "/admin/listings/pets",
       Icon: PawPrint,
     })),
   ], [vendors, pets]);
 
   return (
-    <main className="dash-page">
+    <section className="dash-page">
       <section className="dash-welcome-card">
         <span className="dash-paw-trails" aria-hidden="true">
           <PawPrint className="dash-paw-drift dash-paw-one" size={18} />
@@ -84,11 +92,13 @@ export const AdminDashboard = () => {
         </span>
         <div className="dash-welcome-copy">
           <span className="dash-eyebrow">PAWDIGREE ADMIN</span>
-          <h2>Welcome back, Admin</h2>
+          <h1>Welcome back, Admin</h1>
           <p>Here’s what needs your attention today.</p>
         </div>
         <div className="dash-welcome-actions">
-          <button className="dash-refresh" onClick={handleRefresh}></button>
+          <Button variant="secondary" className="dash-refresh" onClick={handleRefresh}>
+            <RefreshCw size={15} aria-hidden="true" /> Refresh
+          </Button>
           <span className="dash-welcome-icon" aria-hidden="true"><ShieldCheck size={26} /></span>
         </div>
       </section>
@@ -110,25 +120,22 @@ export const AdminDashboard = () => {
           <span className="dash-stat-label">Vendor applications</span>
         </Link>
         <Link className="dash-stat-card" to="/admin/listings/merch">
-  <span className="dash-stat-icon dash-sand">
-    <Package size={18} />
-  </span>
-
-  <strong className="dash-stat-action">
-    Manage <ArrowRight size={15} />
-  </strong>
-
-  <span className="dash-stat-label">
-    Merchandise Management
-  </span>
-</Link>
+          <span className="dash-stat-icon dash-sand"><Package size={18} /></span>
+          <strong className="dash-stat-action">Manage <ArrowRight size={15} /></strong>
+          <span className="dash-stat-label">Merchandise Management</span>
+        </Link>
+        <Link className="dash-stat-card" to="/admin/orders">
+          <span className="dash-stat-icon dash-coral"><ShoppingCart size={18} /></span>
+          <strong className="dash-stat-action">Manage <ArrowRight size={15} /></strong>
+          <span className="dash-stat-label">Orders Management</span>
+        </Link>
         <Link className="dash-stat-card" to="/admin/listings/categories">
           <span className="dash-stat-icon dash-coral"><Layers size={18} /></span>
           <strong className="dash-stat-action">Manage <ArrowRight size={15} /></strong>
           <span className="dash-stat-label">Vendor categories</span>
         </Link>
         {localStorage.getItem("role") === "SYSTEM_ADMIN" && (
-  <Link className="dash-stat-card" to="/adminManagement">
+  <Link className="dash-stat-card" to="/admin/management">
     <span className="dash-stat-icon dash-sand">
       <ShieldCheck size={18} />
     </span>
@@ -141,11 +148,7 @@ export const AdminDashboard = () => {
 )}
       </section>
 
-      {(vendorError || petError) && (
-        <div className="dash-error-banner" role="alert">
-          {[vendorError && `Vendor applications: ${vendorError}`, petError && `Pet listings: ${petError}`].filter(Boolean).join(" ")}
-        </div>
-      )}
+      {(vendorError || petError) && <ErrorState message={[vendorError && `Vendor applications: ${vendorError}`, petError && `Pet listings: ${petError}`].filter(Boolean).join(" ")}><Button variant="secondary" onClick={handleRefresh}>Refresh data</Button></ErrorState>}
 
       <section className="dash-analytics-grid" aria-label="Administration analytics">
         <article className="dash-panel dash-chart-panel">
@@ -179,27 +182,21 @@ export const AdminDashboard = () => {
           </div>
           <span className="dash-queue-count">{loadingVendors || loadingPets ? "…" : reviewItems.length} items</span>
         </div>
-        <div className="dash-table-wrapper">
-          <table className="dash-review-table">
-            <thead><tr><th>ITEM</th><th>QUEUE</th><th>DATE SUBMITTED</th><th>STATUS</th><th aria-label="Open item" /></tr></thead>
+        {loadingVendors || loadingPets ? <LoadingState label="Loading review items…" /> : reviewItems.length === 0 ? <EmptyState title="No items awaiting review" message="There are no items waiting for review right now." /> : <AdminTable label="Items awaiting review" minWidth={660} className="dash-review-table">
+            <thead><tr><th scope="col">ITEM</th><th scope="col">QUEUE</th><th scope="col">DATE SUBMITTED</th><th scope="col">STATUS</th><th scope="col"><span className="visually-hidden">Open item</span></th></tr></thead>
             <tbody>
-              {loadingVendors || loadingPets ? (
-                <tr><td colSpan={5} className="dash-table-state">Loading review items…</td></tr>
-              ) : reviewItems.length === 0 ? (
-                <tr><td colSpan={5} className="dash-table-state">There are no items awaiting review right now.</td></tr>
-              ) : reviewItems.map((item) => (
+              {reviewItems.map((item) => (
                 <tr key={item.id}>
                   <td><span className="dash-review-item"><span className="dash-review-icon"><item.Icon size={16} /></span><strong>{item.name}</strong></span></td>
                   <td>{item.type}</td>
                   <td>{item.submitted}</td>
-                  <td><span className="dash-status">Pending</span></td>
+                  <td><StatusBadge tone="warning">Pending</StatusBadge></td>
                   <td><Link className="dash-row-link" to={item.href} aria-label={`Open ${item.type} queue`}><ArrowRight size={16} /></Link></td>
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+        </AdminTable>}
       </section>
-    </main>
+    </section>
   );
 };

@@ -9,11 +9,11 @@ import {
 import {
   Check,
   Pencil,
+  Ban,
   Plus,
   RefreshCw,
   Search,
   Store,
-  Trash2,
   X,
 } from "lucide-react";
 
@@ -24,6 +24,16 @@ import {
   type VendorApplicationApi,
 } from "../services/adminApi";
 import { ApiError } from "../services/api";
+import { AdminPageHeader } from "../components/common/AdminPageHeader";
+import { AdminTable } from "../components/common/AdminTable";
+import { ActionButton } from "../components/common/ActionButton";
+import { Button } from "../components/common/Button";
+import { IconActionButton } from "../components/common/IconActionButton";
+import { EmptyState } from "../components/common/EmptyState";
+import { ErrorState } from "../components/common/ErrorState";
+import { LoadingState } from "../components/common/LoadingState";
+import { SearchFilterBar } from "../components/common/SearchFilterBar";
+import { StatusBadge } from "../components/common/StatusBadge";
 
 import "./auth/AdminManagement.css";
 import "./AccountPages.css";
@@ -394,34 +404,7 @@ export function MerchandiseManagementPage() {
           </p>
         </div>
 
-        <div className="admin-notification-actions">
-          <button
-            type="button"
-            className="admin-refresh-button"
-            onClick={() => void load()}
-            disabled={loading}
-          >
-            <RefreshCw size={16} />
-            Refresh
-          </button>
-
-          <button
-            type="button"
-            className="admin-add-button"
-            onClick={openCreate}
-            disabled={!businesses.length || !categories.length}
-          >
-            <Plus size={17} />
-            Add product
-          </button>
-        </div>
-      </section>
-
-      {error && (
-        <div className="login-error" role="alert">
-          {error}
-        </div>
-      )}
+      {error && <ErrorState message={error} />}
 
       <section className="admin-management-table-card merchandise-card">
         <div className="admin-table-heading">
@@ -446,6 +429,7 @@ export function MerchandiseManagementPage() {
               onChange={(event) => setQuery(event.target.value)}
             />
           </label>
+          </SearchFilterBar>
         </div>
 
         <div
@@ -475,13 +459,13 @@ export function MerchandiseManagementPage() {
           <table className="admin-management-table merchandise-table">
             <thead>
               <tr>
-                <th>Product</th>
-                <th>Business</th>
-                <th>Category</th>
-                <th>Price</th>
-                <th>Stock</th>
-                <th>Status</th>
-                <th>Actions</th>
+                <th scope="col">Product</th>
+                <th scope="col">Business</th>
+                <th scope="col">Category</th>
+                <th scope="col">Price</th>
+                <th scope="col">Stock</th>
+                <th scope="col">Status</th>
+                <th scope="col">Actions</th>
               </tr>
             </thead>
 
@@ -540,12 +524,12 @@ export function MerchandiseManagementPage() {
                         </div>
                       </td>
 
-                      <td>
+                      <td data-label="Business">
                         {businessNames.get(String(product.business)) ||
                           `Business #${product.business}`}
                       </td>
 
-                      <td>
+                      <td data-label="Category">
                         {categories.find(
                           (category) =>
                             Number(category.id) === product.category,
@@ -649,11 +633,10 @@ export function MerchandiseManagementPage() {
                       </td>
                     </tr>
                   );
-                })
-              )}
+                })}
             </tbody>
-          </table>
-        </div>
+          </AdminTable>
+        )}
       </section>
 
       {rejectingProduct && (
@@ -703,9 +686,9 @@ export function MerchandiseManagementPage() {
               </label>
 
               <div className="admin-form-actions">
-                <button
+                <ActionButton
                   type="submit"
-                  className="admin-btn admin-btn-save"
+                  tone="reject"
                   disabled={
                     reviewingId === rejectingProduct.id ||
                     !rejectionReason.trim()
@@ -713,8 +696,8 @@ export function MerchandiseManagementPage() {
                 >
                   {reviewingId === rejectingProduct.id
                     ? "Rejecting…"
-                    : "Confirm rejection"}
-                </button>
+                    : "Reject"}
+                </ActionButton>
 
                 <button
                   type="button"
@@ -903,6 +886,6 @@ export function MerchandiseManagementPage() {
           </section>
         </div>
       )}
-    </main>
+    </section>
   );
 }

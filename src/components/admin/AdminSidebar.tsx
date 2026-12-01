@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import lightLogo from "../../assets/logos/lightmode-logo.svg";
 import {
   BadgeCheck, Banknote, Bell, CalendarDays, ChartNoAxesCombined,
-  ClipboardCheck, ClipboardList, Flag, LayoutDashboard, Layers,
+  ClipboardList, Flag, LayoutDashboard, Layers,
   MessageCircle, PawPrint, Settings, Shield, ShoppingBag,
   ShoppingCart, Store, UserRound, Users, Wrench, X, PanelLeftClose,
 } from "lucide-react";
@@ -13,16 +13,16 @@ import "./AdminSidebar.css";
 const ADMIN_NAV = [
   { title: "OVERVIEW", items: [{ label: "Dashboard", path: "/admin/dashboard", Icon: LayoutDashboard }] },
   { title: "USER MANAGEMENT", items: [
+    
     { label: "Customers", path: "/admin/customers", Icon: Users },
     { label: "Vendors", path: "/admin/vendors/list", Icon: Store },
     { label: "Vendor Applications", path: "/admin/vendors", Icon: BadgeCheck },
   ] },
-  { title: "MARKETPLACE MANAGEMENT", items: [
-    { label: "Pet Listings", path: "/admin/listings/pets", Icon: PawPrint },
+    { title: "MARKETPLACE MANAGEMENT", items: [
+    { label: "Pet Management", path: "/admin/listings/pets", Icon: PawPrint },
     { label: "Merchandise", path: "/admin/listings/merch", Icon: ShoppingBag },
     { label: "Services", path: "/admin/listings/services", Icon: Wrench },
     { label: "Categories", path: "/admin/listings/categories", Icon: Layers },
-    { label: "Listing Approvals", path: "/admin/listings/approval", Icon: ClipboardCheck },
   ] },
   { title: "MARKETPLACE OPERATIONS", items: [
     { label: "Adoption Applications", path: "/admin/adoptions", Icon: PawPrint },
@@ -34,7 +34,12 @@ const ADMIN_NAV = [
     { label: "Reviews & Reports", path: "/admin/reviews", Icon: Flag },
     { label: "Customer Support", path: "/admin/support", Icon: MessageCircle },
   ] },
-  { title: "INSIGHTS", items: [{ label: "Reports & Analytics", path: "/admin/reports", Icon: ChartNoAxesCombined }] },
+ { title: "INSIGHTS", items: [
+ { label: "Platform Reports", path: "/admin/reports", Icon: ChartNoAxesCombined },
+  { label: "Analytics", path: "/admin/analytics", Icon: ChartNoAxesCombined },
+   { label: "Marketplace Performance", path: "/admin/marketplace-performance", Icon: ChartNoAxesCombined },
+] },
+
   { title: "PERSONAL", items: [
     { label: "Notifications", path: "/admin/notifications", Icon: Bell },
     { label: "My Profile", path: "/admin/profile", Icon: UserRound },
@@ -48,10 +53,10 @@ const SUPER_ADMIN_NAV = [
     { label: "Roles & Permissions", path: "/admin/roles", Icon: Shield },
     { label: "Audit Logs", path: "/admin/audit", Icon: ClipboardList },
   ] },
-  { title: "SYSTEM", items: [
-    { label: "System Settings", path: "/admin/system-settings", Icon: Settings },
-    { label: "Platform Configuration", path: "/admin/configuration", Icon: Wrench },
-  ] },
+ { title: "SYSTEM", items: [
+  { label: "System Settings", path: "/admin/system-settings", Icon: Settings },
+  { label: "Platform Configuration", path: "/admin/configuration", Icon: Wrench },
+ ] },
 ];
 
 type NavItem = { label: string; path: string; Icon: typeof LayoutDashboard };
@@ -64,7 +69,26 @@ export const AdminSidebar = ({ isOpen, onClose, currentPath = "/admin", isCollap
     return () => { document.body.style.overflow = previousOverflow; };
   }, [isOpen]);
 
-  const nav = isSuperAdmin() ? [...ADMIN_NAV, ...SUPER_ADMIN_NAV] : ADMIN_NAV;
+  const nav = isSuperAdmin()
+  ? [
+      ...ADMIN_NAV.map((group) =>
+        group.title === "USER MANAGEMENT"
+          ? {
+              ...group,
+              items: [
+                ...group.items,
+                {
+                  label: "Users",
+                  path: "/admin/users",
+                  Icon: Users,
+                },
+              ],
+            }
+          : group
+      ),
+      ...SUPER_ADMIN_NAV,
+    ]
+  : ADMIN_NAV;
   const isActive = (path: string) => currentPath === path ||
     (path === "/admin/vendors" && currentPath === "/admin/vendor-applications") ||
     (path === "/admin/dashboard" && ["/", "/dashboard", "/admin"].includes(currentPath));

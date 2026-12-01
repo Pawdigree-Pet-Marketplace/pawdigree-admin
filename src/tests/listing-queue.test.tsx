@@ -45,7 +45,9 @@ describe("ListingApprovalQueue", () => {
     expect(screen.getByRole("dialog")).toHaveTextContent("Vendor #9");
     expect(screen.getByRole("dialog")).toHaveTextContent("Friendly");
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Reject" }));
-    const submit = screen.getByRole("button", { name: "Reject listing" });
+    const rejectionForm = screen.getByLabelText("Reason for rejection").closest("form");
+    expect(rejectionForm).not.toBeNull();
+    const submit = within(rejectionForm as HTMLFormElement).getByRole("button", { name: "Reject" });
     expect(submit).toBeDisabled();
     await user.type(screen.getByLabelText("Reason for rejection"), "  Missing records  ");
     expect(submit).toBeEnabled();

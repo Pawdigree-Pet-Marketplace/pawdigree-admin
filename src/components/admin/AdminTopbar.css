@@ -42,9 +42,6 @@
 .admin-topbar-icon { position: relative; display: grid; width: 35px; height: 35px; flex: 0 0 35px; place-items: center; border: 1px solid transparent; border-radius: 11px; background: transparent; color: var(--charcoal); cursor: pointer; transition: background .16s, color .16s, border-color .16s, transform .16s; }
 .admin-topbar-icon:hover { transform: translateY(-1px); border-color: var(--border); background: var(--white); color: var(--teal); }
 .admin-topbar-icon.has-dot::after { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border: 1.5px solid var(--white); border-radius: 50%; background: var(--coral); content: ""; }
-.admin-topbar-spacer { height: 86px; margin-left: 262px; }
-.admin-page-content { margin-left: 262px; padding: 12px var(--space-3) var(--space-3); }
-
 @keyframes admin-status-pulse {
   0% { transform: scale(.75); opacity: .7; }
   75%, 100% { transform: scale(1.8); opacity: 0; }
@@ -55,8 +52,6 @@
   .admin-topbar-hamburger { display: grid; }
   .admin-topbar-badge { display: none; }
   .admin-topbar-right { gap: 4px; padding: 4px; }
-  .admin-topbar-spacer { height: 82px; margin-left: 0; }
-  .admin-page-content { margin-left: 0; padding: 10px 12px 96px; }
   .page-title { font-size: 19px; }
 }
 
@@ -66,8 +61,6 @@
   .admin-topbar-right { gap: 2px; }
   .admin-topbar-icon { width: 32px; height: 32px; flex-basis: 32px; }
   .page-title { font-size: 17px; }
-  .admin-topbar-spacer { height: 78px; }
-  .admin-page-content { padding-inline: 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

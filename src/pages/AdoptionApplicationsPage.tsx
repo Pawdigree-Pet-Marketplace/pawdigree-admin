@@ -1,17 +1,32 @@
-import { useCallback, useEffect, useState } from "react";
-import { Check, RefreshCw, X } from "lucide-react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { RefreshCw } from "lucide-react";
+import { ActionButton } from "../components/common/ActionButton";
+import { AdminPageHeader } from "../components/common/AdminPageHeader";
+import { AdminTable } from "../components/common/AdminTable";
+import { Button } from "../components/common/Button";
+import { EmptyState } from "../components/common/EmptyState";
+import { ErrorState } from "../components/common/ErrorState";
+import { FormField } from "../components/common/FormField";
+import { LoadingState } from "../components/common/LoadingState";
+import { Modal } from "../components/common/Modal";
+import { StatusBadge } from "../components/common/StatusBadge";
 import { adminApi, type AdoptionApplication } from "../services/adminApi";
 import { ApiError } from "../services/api";
-import "./auth/AdminManagement.css";
-import "./AccountPages.css";
+import "./AdoptionApplicationsPage.css";
 
 const errorText = (error: unknown) => error instanceof ApiError ? error.message : "Could not load adoption applications.";
 const readable = (value: string) => value.toLowerCase().replaceAll("_", " ").replace(/^\w/, (letter) => letter.toUpperCase());
+const statusTone = (status: AdoptionApplication["status"]) => {
+  if (status === "APPROVED") return "success" as const;
+  if (status === "REJECTED") return "danger" as const;
+  if (status === "PENDING" || status === "INFO_REQUESTED") return "warning" as const;
+  return "neutral" as const;
+};
 
 export function AdoptionApplicationsPage() {
   const [applications, setApplications] = useState<AdoptionApplication[]>([]);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState("");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState<AdoptionApplication | null>(null);
   const [decision, setDecision] = useState<"APPROVED" | "REJECTED">("APPROVED");
@@ -34,10 +49,10 @@ export function AdoptionApplicationsPage() {
     return () => window.clearTimeout(timer);
   }, [load]);
 
-  async function submitDecision(event: React.FormEvent<HTMLFormElement>) {
+  async function submitDecision(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selected) return;
-    setBusy(selected.application_id);
+    setBusy(true);
     setError("");
     try {
       await adminApi.decideAdoptionApplication(selected.application_id, decision, reason.trim());
@@ -47,59 +62,80 @@ export function AdoptionApplicationsPage() {
     } catch (cause) {
       setError(cause instanceof ApiError ? cause.message : "Could not update the application.");
     } finally {
-      setBusy("");
+      setBusy(false);
     }
   }
 
+  function openDecision(application: AdoptionApplication, nextDecision: "APPROVED" | "REJECTED") {
+    setSelected(application);
+    setDecision(nextDecision);
+    setReason("");
+    setError("");
+  }
+
   return (
-    <main className="admin-management-page">
-      <section className="admin-management-heading">
-        <div>
-          <p className="admin-management-breadcrumb">Admin / Marketplace Operations</p>
-          <h1>Adoption Applications</h1>
-          <p className="admin-management-description">Review applications for pets across the marketplace.</p>
+    <section className="adoption-applications-page">
+      <AdminPageHeader
+        title="Adoption Applications"
+        description="Review applications for pets across the marketplace."
+        actions={<Button variant="secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={16} aria-hidden="true" />{loading ? "Loading…" : "Refresh"}</Button>}
+      />
+      {error && !selected && <ErrorState message={error}><Button variant="secondary" onClick={() => void load()} disabled={loading}>Try again</Button></ErrorState>}
+
+      <section className="adoption-applications-card" aria-labelledby="adoption-applications-table-heading">
+        <div className="adoption-applications-card__heading">
+          <div>
+            <h2 id="adoption-applications-table-heading">Applications</h2>
+            {!loading && !error && <p>{applications.length} applications returned by the marketplace API.</p>}
+          </div>
         </div>
-        <button type="button" className="admin-refresh-button" onClick={() => void load()} disabled={loading}>
-          <RefreshCw size={16} /> {loading ? "Loading…" : "Refresh"}
-        </button>
+
+        {loading ? <LoadingState label="Loading adoption applications…" /> : error ? null : applications.length === 0 ? (
+          <EmptyState title="No adoption applications" message="New applications will appear here when customers apply to adopt a pet." />
+        ) : (
+          <AdminTable label="Adoption applications" minWidth={960} className="adoption-applications-table">
+            <thead><tr>
+              <th scope="col">Applicant</th><th scope="col">Pet</th><th scope="col">Home</th><th scope="col">Experience</th><th scope="col">Status</th><th scope="col">Submitted</th><th scope="col">Decision</th>
+            </tr></thead>
+            <tbody>{applications.map((application) => {
+              const actionable = application.status === "PENDING" || application.status === "INFO_REQUESTED";
+              return <tr key={application.application_id}>
+                <td><div className="adoption-applications-table__person"><strong>{application.customer_username}</strong><span>{application.customer_email}</span></div></td>
+                <td><strong>{application.pet_name || `Pet #${application.pet}`}</strong><span className="adoption-applications-table__secondary">{application.has_other_pets ? `Other pets: ${application.other_pets_details || "Yes"}` : "No other pets"}</span></td>
+                <td>{readable(application.home_type)}{application.has_outdoor_space ? " · Outdoor space" : ""}</td>
+                <td>{readable(application.previous_pet_experience)}</td>
+                <td><StatusBadge tone={statusTone(application.status)}>{readable(application.status)}</StatusBadge></td>
+                <td>{application.created_at ? new Date(application.created_at).toLocaleDateString() : "—"}</td>
+                <td>{actionable ? <div className="adoption-applications-table__actions">
+                  <ActionButton tone="approve" onClick={() => openDecision(application, "APPROVED")}>Approve</ActionButton>
+                  <ActionButton tone="reject" onClick={() => openDecision(application, "REJECTED")}>Reject</ActionButton>
+                </div> : application.decision_reason || "—"}</td>
+              </tr>;
+            })}</tbody>
+          </AdminTable>
+        )}
       </section>
 
-      {error && <div className="login-error" role="alert">{error}</div>}
-
-      <section className="admin-management-table-card">
-        <div className="admin-table-heading"><div><h2>Applications</h2><p>{applications.length} applications returned by the marketplace API.</p></div></div>
-        <div className="admin-management-table-wrapper">
-          <table className="admin-management-table">
-            <thead><tr><th>Applicant</th><th>Pet</th><th>Home</th><th>Experience</th><th>Status</th><th>Submitted</th><th>Decision</th></tr></thead>
-            <tbody>
-              {loading ? <tr><td colSpan={7} className="admin-empty-cell">Loading applications…</td></tr> : applications.length === 0 ? <tr><td colSpan={7} className="admin-empty-cell">No adoption applications found.</td></tr> : applications.map((application) => {
-                const actionable = application.status === "PENDING" || application.status === "INFO_REQUESTED";
-                return <tr key={application.application_id}>
-                  <td><div className="admin-person-cell"><div><strong>{application.customer_username}</strong><span>{application.customer_email}</span></div></div></td>
-                  <td><strong>{application.pet_name || `Pet #${application.pet}`}</strong><span className="admin-table-secondary">{application.has_other_pets ? `Other pets: ${application.other_pets_details || "Yes"}` : "No other pets"}</span></td>
-                  <td>{readable(application.home_type)}{application.has_outdoor_space ? " · Outdoor space" : ""}</td>
-                  <td>{readable(application.previous_pet_experience)}</td>
-                  <td><span className={`admin-status-label ${actionable ? "is-inactive" : "is-active"}`}>{readable(application.status)}</span></td>
-                  <td>{application.created_at ? new Date(application.created_at).toLocaleDateString() : "—"}</td>
-                  <td>{actionable ? <div className="admin-row-actions">
-                    <button type="button" className="admin-row-action" aria-label={`Approve application from ${application.customer_username}`} onClick={() => { setSelected(application); setDecision("APPROVED"); setReason(""); }}><Check size={16} /></button>
-                    <button type="button" className="admin-row-action" aria-label={`Reject application from ${application.customer_username}`} onClick={() => { setSelected(application); setDecision("REJECTED"); setReason(""); }}><X size={16} /></button>
-                  </div> : application.decision_reason || "—"}</td>
-                </tr>;
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {selected && <div className="admin-modal-backdrop"><section className="admin-edit-modal" role="dialog" aria-modal="true" aria-labelledby="adoption-decision-title">
-        <div className="admin-edit-modal-heading"><div><h2 id="adoption-decision-title">{decision === "APPROVED" ? "Approve" : "Reject"} application</h2><p>{selected.customer_username} · {selected.pet_name || `Pet #${selected.pet}`}</p></div><button type="button" onClick={() => setSelected(null)} aria-label="Close"><X size={20} /></button></div>
-        <p className="adoption-applicant-message">{selected.message}</p>
-        <form onSubmit={submitDecision}>
-          <label>Decision reason <span>(optional)</span><textarea rows={4} maxLength={2000} value={reason} onChange={(event) => setReason(event.target.value)} /></label>
-          <div className="admin-form-actions"><button type="submit" className={`admin-btn ${decision === "APPROVED" ? "admin-btn-save" : "admin-btn-cancel"}`} disabled={Boolean(busy)}>{busy ? "Saving…" : `Confirm ${decision === "APPROVED" ? "approval" : "rejection"}`}</button><button type="button" className="admin-btn admin-btn-cancel" onClick={() => setSelected(null)} disabled={Boolean(busy)}>Cancel</button></div>
-        </form>
-      </section></div>}
-    </main>
+      <Modal
+        open={Boolean(selected)}
+        title={`${decision === "APPROVED" ? "Approve" : "Reject"} application`}
+        onClose={() => { if (!busy) setSelected(null); }}
+        footer={<>
+          <Button type="submit" form="adoption-decision-form" variant={decision === "APPROVED" ? "primary" : "danger"} loading={busy}>{busy ? "Saving…" : `Confirm ${decision === "APPROVED" ? "approval" : "rejection"}`}</Button>
+          <Button variant="secondary" onClick={() => setSelected(null)} disabled={busy}>Cancel</Button>
+        </>}
+      >
+        {selected && <>
+          <p className="adoption-applications-dialog__summary"><strong>{selected.customer_username}</strong><span>{selected.pet_name || `Pet #${selected.pet}`}</span></p>
+          {selected.message && <p className="adoption-applications-dialog__message">{selected.message}</p>}
+          {error && <ErrorState message={error} />}
+          <form id="adoption-decision-form" onSubmit={submitDecision}>
+            <FormField id="adoption-decision-reason" label="Decision reason" hint="Optional. Add context for the applicant." >
+              {(attributes) => <textarea {...attributes} rows={4} maxLength={2000} value={reason} onChange={(event) => setReason(event.target.value)} disabled={busy} />}
+            </FormField>
+          </form>
+        </>}
+      </Modal>
+    </section>
   );
 }
