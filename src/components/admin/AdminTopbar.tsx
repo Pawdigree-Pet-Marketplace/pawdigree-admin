@@ -23,7 +23,9 @@ const AdminTopbar = ({
 }: Props) => {
   const [unread, setUnread] = useState(0);
   const refreshUnread = useCallback(() => {
-    void adminApi.getUnreadNotificationCount().then((result) => setUnread(result.unread)).catch(() => undefined);
+    void adminApi.getUnreadNotificationCount()
+      .then((result) => setUnread(Number.isFinite(result.unread) ? Math.max(0, result.unread) : 0))
+      .catch(() => setUnread(0));
   }, []);
 
   useEffect(() => {

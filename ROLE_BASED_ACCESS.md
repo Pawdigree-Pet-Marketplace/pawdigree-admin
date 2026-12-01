@@ -50,7 +50,6 @@ server-controlled, and any role sent in a request body is ignored.
   to enable profile editing.
 
 Adoption applications, notifications, the admin profile, approved vendors, and
-pending pet moderation are now connected to their real backend routes. The
-frontend repository's `swagger.json` contains a Not Found response, so endpoint
-details were verified from the backend URL, view, serializer, permission, and
-API documentation files.
+pending pet moderation are now connected to their real backend routes. API
+details are maintained with the backend routes, serializers, permissions, and
+API documentation rather than in this frontend repository.
