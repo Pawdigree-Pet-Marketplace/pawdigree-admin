@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, apiRequest, unwrapList } from "../services/api";
 import { adminLogin } from "../services/adminAuthService";
 import { adminApi } from "../services/adminApi";
+import { ordersApi } from "../services/ordersApi";
+import { serviceBookingsApi } from "../services/serviceBookingsApi";
 import {
   changeAdminPassword,
   confirmAdminPasswordReset,
@@ -272,5 +274,58 @@ const [url, init] = vi.mocked(fetch).mock.calls[0];
     expect(unwrapList({ results: [1, 2] })).toEqual([1, 2]);
     expect(unwrapList("invalid")).toEqual([]);
     expect(new ApiError("bad", 400).status).toBe(400);
+  });
+});
+
+describe("ordersApi admin contract", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    localStorage.setItem("access", "admin-token");
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => new Response("{}", { status: 200 })));
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("updates an order through the authenticated admin vendor-order endpoint", async () => {
+    await ordersApi.updateOrderStatus(17, "PROCESSING");
+    const [url, init] = vi.mocked(fetch).mock.calls[0];
+    expect(new URL(String(url)).pathname).toBe("/api/orders/admin/vendor-orders/17/status/");
+    expect(init?.method).toBe("PATCH");
+    expect(JSON.parse(String(init?.body))).toEqual({ status: "PROCESSING" });
+  });
+});
+
+describe("admin operations API contracts", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    localStorage.setItem("access", "admin-token");
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => new Response("{}", { status: 200 })));
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("uses supported customer filters and reason payloads for bookings", async () => {
+    await adminApi.getBookings({ customer: "  Ada  ", page: 2 });
+    await adminApi.updateBookingStatus("booking-4", "declined", "Unavailable");
+    await serviceBookingsApi.getBookings({ customer: "Ada", business: "Paws", page: 3 });
+
+    const calls = vi.mocked(fetch).mock.calls;
+    expect(new URL(String(calls[0][0])).pathname + new URL(String(calls[0][0])).search)
+      .toBe("/api/admin/bookings/?customer=Ada&page=2&page_size=20");
+    expect(JSON.parse(String(calls[1][1]?.body))).toEqual({ status: "declined", reason: "Unavailable" });
+    expect(new URL(String(calls[2][0])).pathname + new URL(String(calls[2][0])).search)
+      .toBe("/api/admin/bookings/?customer=Ada&business=Paws&page=3&page_size=10");
+  });
+
+  it("uses the report filter name and includes the required moderation reason", async () => {
+    await adminApi.getReports({ reported_item_type: "review", page: 2 });
+    await adminApi.removeReportedItem("report-7", "Violates policy");
+
+    const calls = vi.mocked(fetch).mock.calls;
+    expect(new URL(String(calls[0][0])).pathname + new URL(String(calls[0][0])).search)
+      .toBe("/api/reports/admin/?reported_item_type=review&page=2&page_size=20");
+    expect(new URL(String(calls[1][0])).pathname).toBe("/api/reports/admin/report-7/remove/");
+    expect(calls[1][1]?.method).toBe("POST");
+    expect(JSON.parse(String(calls[1][1]?.body))).toEqual({ reason: "Violates policy" });
   });
 });

@@ -61,7 +61,7 @@ export const ordersApi = {
 
   updateOrderStatus(id: AdminOrder["id"], status: string) {
     return apiRequest<unknown>(
-      `/admin/vendor-orders/${id}/status/`,
+      `/orders/admin/vendor-orders/${id}/status/`,
       {
         method: "PATCH",
         body: JSON.stringify({ status }),

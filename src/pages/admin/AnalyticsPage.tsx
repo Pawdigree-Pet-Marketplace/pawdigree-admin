@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import {
-  AlertCircle,
   CalendarDays,
   ClipboardList,
   PawPrint,
@@ -18,6 +17,10 @@ import {
   type ReportResponse,
   type ReportRow,
 } from "../../services/reportsApi";
+import { AdminPageHeader } from "../../components/common/AdminPageHeader";
+import { Button } from "../../components/common/Button";
+import { ErrorState } from "../../components/common/ErrorState";
+import { LoadingState } from "../../components/common/LoadingState";
 
 import "./AnalyticsPage.css";
 
@@ -455,31 +458,7 @@ export default function AnalyticsPage() {
 
   return (
     <div className="analytics-page">
-      <div className="analytics-page-header">
-        <div>
-          <span className="analytics-eyebrow">
-            PLATFORM INSIGHTS
-          </span>
-          <h1>Analytics</h1>
-          <p>
-            Get a visual overview of activity and performance
-            across Pawdigree.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          className="analytics-refresh-button"
-          onClick={handleRefresh}
-          disabled={loading}
-        >
-          <RefreshCw
-            size={17}
-            className={loading ? "analytics-spinning" : ""}
-          />
-          Refresh
-        </button>
-      </div>
+      <AdminPageHeader title="Analytics" description="Get a visual overview of activity and performance across Pawdigree." actions={<Button variant="secondary" onClick={handleRefresh} disabled={loading}><RefreshCw size={17} className={loading ? "analytics-spinning" : ""} />Refresh</Button>} />
 
       <section className="analytics-filter-panel">
         <div className="analytics-filter-title">
@@ -537,25 +516,10 @@ export default function AnalyticsPage() {
         </div>
       </section>
 
-      {error && (
-        <div className="analytics-error">
-          <AlertCircle size={20} />
-          <div>
-            <strong>We couldn't load analytics.</strong>
-            <p>{error}</p>
-            <span>
-              Check your connection and administrator login,
-              then try refreshing.
-            </span>
-          </div>
-        </div>
-      )}
+      {error && <ErrorState message={`We couldn't load analytics: ${error}`}><Button variant="secondary" onClick={handleRefresh}>Try again</Button></ErrorState>}
 
       {loading && !report ? (
-        <div className="analytics-loading">
-          <RefreshCw size={24} className="analytics-spinning" />
-          <p>Loading platform analytics...</p>
-        </div>
+        <LoadingState label="Loading platform analytics…" />
       ) : (
         <>
           <div className="analytics-section-heading">

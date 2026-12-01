@@ -3,7 +3,7 @@
   width: 100%;
   max-width: 1500px;
   margin: 0 auto;
-  padding: 28px 24px 140px;
+  padding: 0;
   color: var(--ink, #2c302f);
   font-family: inherit;
 }

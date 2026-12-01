@@ -33,7 +33,7 @@
 
 .dash-welcome-copy { position: relative; z-index: 1; min-width: 0; }
 .dash-eyebrow { color: var(--teal); font-size: 10px; font-weight: 800; letter-spacing: .12em; }
-.dash-welcome-card h2 { margin: 7px 0 5px; color: var(--ink); font-family: var(--font-heading); font-size: clamp(24px, 2.6vw, 34px); line-height: 1.18; }
+.dash-welcome-card h1 { margin: 7px 0 5px; color: var(--ink); font-family: var(--font-heading); font-size: clamp(24px, 2.6vw, 34px); line-height: 1.18; }
 .dash-welcome-card p { margin: 0; color: var(--dash-muted); font-size: 14px; }
 .dash-welcome-actions { position: relative; z-index: 1; display: flex; flex: 0 0 auto; align-items: center; gap: 15px; }
 .dash-paw-trails { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -118,7 +118,7 @@
 @media (max-width: 680px) {
   .dash-page { padding: 2px 2px 22px; }
   .dash-welcome-card { align-items: flex-start; gap: 12px; min-height: 0; padding: 18px; border-radius: 19px; }
-  .dash-welcome-card h2 { font-size: 25px; }
+  .dash-welcome-card h1 { font-size: 25px; }
   .dash-welcome-card p { max-width: 260px; font-size: 12px; line-height: 1.5; }
   .dash-welcome-actions { flex-direction: column-reverse; align-items: flex-end; gap: 8px; }
   .dash-welcome-icon { width: 42px; height: 42px; flex-basis: 42px; border-radius: 14px; }
@@ -145,7 +145,7 @@
 
 @media (max-width: 380px) {
   .dash-welcome-card { padding: 15px; }
-  .dash-welcome-card h2 { font-size: 22px; }
+  .dash-welcome-card h1 { font-size: 22px; }
   .dash-stats-grid { grid-template-columns: 1fr; }
   .dash-stat-card { min-height: 116px; }
 }

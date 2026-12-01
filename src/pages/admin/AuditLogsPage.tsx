@@ -6,10 +6,12 @@ import {
   Filter,
   ChevronLeft,
   ChevronRight,
-  ClipboardList,
   X,
 } from "lucide-react";
 import { ApiError } from "../../services/api";
+import { AdminPageHeader } from "../../components/common/AdminPageHeader";
+import { AdminTable } from "../../components/common/AdminTable";
+import { Button } from "../../components/common/Button";
 import {
   auditLogsApi,
   type AuditLog,
@@ -184,32 +186,7 @@ export default function AuditLogsPage() {
 
   return (
     <div className="audit-page">
-      <header className="audit-page-header">
-        <div className="audit-page-heading">
-          <div className="audit-heading-icon">
-            <ClipboardList size={24} />
-          </div>
-
-          <div>
-            <h1>Audit Logs</h1>
-            <p>
-              Monitor administrative activity and track changes across Pawdigree.
-            </p>
-          </div>
-        </div>
-
-        <button
-          className="audit-refresh-button"
-          onClick={handleRefresh}
-          disabled={loading || refreshing}
-        >
-          <RefreshCw
-            size={17}
-            className={refreshing ? "audit-spin" : ""}
-          />
-          {refreshing ? "Refreshing..." : "Refresh"}
-        </button>
-      </header>
+      <AdminPageHeader title="Audit Logs" description="Monitor administrative activity and track changes across Pawdigree." actions={<Button variant="secondary" onClick={handleRefresh} disabled={loading || refreshing}><RefreshCw size={17} className={refreshing ? "audit-spin" : ""} />{refreshing ? "Refreshing…" : "Refresh"}</Button>} />
 
       <section className="audit-filters">
         <div className="audit-filter-heading">
@@ -317,8 +294,7 @@ export default function AuditLogsPage() {
           </div>
         )}
 
-        <div className="audit-table-wrapper">
-          <table className="audit-table">
+        <AdminTable label="Audit activity history" minWidth={1100} className="audit-table">
             <thead>
               <tr>
                 <th>Date &amp; Time</th>
@@ -362,9 +338,7 @@ export default function AuditLogsPage() {
                     </td>
 
                     <td>
-                      <span className="audit-role-badge">
-                        {log.actor_role || "—"}
-                      </span>
+                      <span className="audit-role-badge">{log.actor_role || "—"}</span>
                     </td>
 
                     <td>
@@ -388,8 +362,7 @@ export default function AuditLogsPage() {
                 ))
               )}
             </tbody>
-          </table>
-        </div>
+        </AdminTable>
 
         <div className="audit-pagination">
           <p>
