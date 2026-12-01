@@ -370,8 +370,8 @@ export default function UserManagement() {
 
                           {currentStatus === "active" && (
                             <Button
-                              className="user-action-button"
-                              variant="danger"
+                              className="user-action-button user-action-button--danger-outline"
+                              variant="secondary"
                               onClick={() =>
                                 void changeUserStatus(user, "deactivate")
                               }
@@ -383,8 +383,8 @@ export default function UserManagement() {
 
                           {currentStatus !== "suspended" && (
                             <Button
-                              className="user-action-button"
-                              variant="danger"
+                              className="user-action-button user-action-button--danger-outline"
+                              variant="secondary"
                               onClick={() =>
                                 void changeUserStatus(user, "suspend")
                               }

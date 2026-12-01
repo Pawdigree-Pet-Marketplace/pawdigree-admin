@@ -276,6 +276,25 @@
   gap: 5px;
 }
 
+.user-action-button--danger-outline {
+  min-height: 34px;
+  padding: 6px 10px;
+  border-color: #d89c91;
+  background: #fff;
+  color: #a94035;
+  font-size: 12px;
+}
+
+.user-action-button--danger-outline:hover:not(:disabled) {
+  border-color: #a94035;
+  background: #a94035;
+  color: #fff;
+}
+
+.user-action-button--danger-outline:focus-visible {
+  outline-color: rgba(169, 64, 53, .28);
+}
+
 .user-management-empty {
   text-align: center;
   padding: 38px 15px !important;
