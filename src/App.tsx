@@ -24,6 +24,7 @@ import MarketplacePerformancePage from "./pages/admin/MarketplacePerformancePage
 import ReportsPage from "./pages/admin/ReportsPage";
 import AnalyticsPage from "./pages/admin/AnalyticsPage";
 import { ReviewsManagement } from "./pages/admin/ReviewsManagement";
+import { PaymentsManagement } from "./pages/admin/PaymentsManagement";
 import OrdersManagementPage from "./pages/admin/OrdersManagementPage";
 import AdminManagement from "./pages/auth/AdminManagement";
 import { UnavailableAdminFeature } from "./pages/UnavailableAdminFeature";
@@ -90,6 +91,7 @@ const PAGE_INFO: Record<string, { title: string }> = {
   "/admin/reviews": {
     title: "Reviews & Reports",
   },
+  "/admin/payments": { title: "Payments & Transactions" },
   "/admin/listings/services": { title: "Services" },
   "/admin/adoptions": { title: "Adoption Applications" },
   "/admin/notifications": { title: "Notifications" },
@@ -138,8 +140,6 @@ function Layout() {
 
   const operationalFeatures: Record<string, string> = {
     "/admin/customers": "Customers",
-
-    "/admin/payments": "Payments & Transactions",
     "/admin/support": "Customer Support",
     "/admin/roles": "Roles & Permissions",
 
@@ -162,108 +162,109 @@ function Layout() {
         roleLabel={isSuperAdmin() ? "Super Admin" : "Admin"}
         title={page.title}
       >
-          <Routes>
-            <Route path="/" element={<AdminDashboard />} />
-            <Route path="/dashboard" element={<AdminDashboard />} />
-            <Route path="/admin" element={<AdminDashboard />} />
-            <Route path="/admin/dashboard" element={<AdminDashboard />} />
+        <Routes>
+          <Route path="/" element={<AdminDashboard />} />
+          <Route path="/dashboard" element={<AdminDashboard />} />
+          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          <Route
+            path="/admin/management"
+            element={
+              <SuperAdminRoute>
+                <AdminManagement />
+              </SuperAdminRoute>
+            }
+          />
+          <Route
+            path="/admin/management/new"
+            element={
+              <SuperAdminRoute>
+                <AdminForm />
+              </SuperAdminRoute>
+            }
+          />
+          <Route
+            path="/admin-form"
+            element={
+              <SuperAdminRoute>
+                <AdminForm />
+              </SuperAdminRoute>
+            }
+          />
+          <Route path="/admin/vendors" element={<VendorApplicationsPage />} />
+          <Route
+            path="/admin/users"
+            element={
+              <SuperAdminRoute>
+                <UserManagement />
+              </SuperAdminRoute>
+            }
+          />
+          <Route path="/admin/vendors/list" element={<VendorDirectoryPage />} />
+          <Route
+            path="/admin/listings/pets"
+            element={<PetListingsManagementPage />}
+          />
+          <Route
+            path="/admin/listings/merch"
+            element={<MerchandiseManagementPage />}
+          />
+          <Route
+            path="/admin/listings/services"
+            element={<ServiceManagementPage />}
+          />
+          <Route
+            path="/admin/listings/categories"
+            element={<CategoriesManagement />}
+          />
+          <Route
+            path="/admin/listings/approval"
+            element={<Navigate to="/admin/listings/pets" replace />}
+          />
+          <Route
+            path="/admin/adoptions"
+            element={<AdoptionApplicationsPage />}
+          />
+          <Route
+            path="/admin/notifications"
+            element={<AdminNotificationsPage />}
+          />
+          <Route path="/admin/orders" element={<OrdersManagementPage />} />
+          <Route path="/admin/bookings" element={<BookingsManagement />} />
+          <Route path="/admin/audit" element={<AuditLogsPage />} />
+          <Route
+            path="/admin/marketplace-performance"
+            element={<MarketplacePerformancePage />}
+          />
+          <Route path="/admin/analytics" element={<AnalyticsPage />} />
+          <Route path="/admin/reports" element={<ReportsPage />} />
+          <Route path="/admin/reviews" element={<ReviewsManagement />} />
+          <Route path="/admin/payments" element={<PaymentsManagement />} />
+          <Route path="/admin/profile" element={<AdminProfilePage />} />
+          <Route
+            path="/admin/settings/security"
+            element={<ChangeAdminPasswordPage />}
+          />
+          {Object.entries(operationalFeatures).map(([path, title]) => (
             <Route
-              path="/admin/management"
+              key={path}
+              path={path}
               element={
-                <SuperAdminRoute>
-                  <AdminManagement />
-                </SuperAdminRoute>
-              }
-            />
-            <Route
-              path="/admin/management/new"
-              element={
-                <SuperAdminRoute>
-                  <AdminForm />
-                </SuperAdminRoute>
-              }
-            />
-            <Route
-              path="/admin-form"
-              element={
-                <SuperAdminRoute>
-                  <AdminForm />
-                </SuperAdminRoute>
-              }
-            />
-            <Route path="/admin/vendors" element={<VendorApplicationsPage />} />
-            <Route
-              path="/admin/users"
-              element={
-                <SuperAdminRoute>
-                  <UserManagement />
-                </SuperAdminRoute>
-              }
-            />
-            <Route
-              path="/admin/vendors/list"
-              element={<VendorDirectoryPage />}
-            />
-            <Route
-              path="/admin/listings/pets"
-              element={<PetListingsManagementPage />}
-            />
-            <Route
-              path="/admin/listings/merch"
-              element={<MerchandiseManagementPage />}
-            />
-            <Route
-              path="/admin/listings/services"
-              element={<ServiceManagementPage />}
-            />
-            <Route
-              path="/admin/listings/categories"
-              element={<CategoriesManagement />}
-            />
-            <Route
-              path="/admin/listings/approval"
-              element={<Navigate to="/admin/listings/pets" replace />}
-            />
-            <Route
-              path="/admin/adoptions"
-              element={<AdoptionApplicationsPage />}
-            />
-            <Route
-              path="/admin/notifications"
-              element={<AdminNotificationsPage />}
-            />
-            <Route path="/admin/orders" element={<OrdersManagementPage />} />
-            <Route path="/admin/bookings" element={<BookingsManagement />} />
-            <Route path="/admin/audit" element={<AuditLogsPage />} />
-           <Route  path="/admin/marketplace-performance" element={<MarketplacePerformancePage />}/>
-           <Route path="/admin/analytics" element={<AnalyticsPage />} />
-           <Route path="/admin/reports" element={<ReportsPage />} />
-           <Route path="/admin/reviews" element={<ReviewsManagement />} />
-            <Route path="/admin/profile" element={<AdminProfilePage />} />
-            <Route
-              path="/admin/settings/security"
-              element={<ChangeAdminPasswordPage />}
-            />
-            {Object.entries(operationalFeatures).map(([path, title]) => (
-              <Route
-                key={path}
-                path={path}
-                element={
-                  isSuperAdminPath ? (
-                    <SuperAdminRoute>
-                      <UnavailableAdminFeature title={title} />
-                    </SuperAdminRoute>
-                  ) : (
+                isSuperAdminPath ? (
+                  <SuperAdminRoute>
                     <UnavailableAdminFeature title={title} />
-                  )
-                }
-              />
-            ))}
-            <Route
-              path="*"
-              element={<Navigate to="/admin/dashboard" replace />}
+                  </SuperAdminRoute>
+                ) : (
+                  <UnavailableAdminFeature title={title} />
+                )
+              }
             />
-          </Routes>
+          ))}
+          <Route
+            path="*"
+            element={<Navigate to="/admin/dashboard" replace />}
+          />
+        </Routes>
       </AdminLayout>
     </AdminAccessGate>
   );

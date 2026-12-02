@@ -357,6 +357,15 @@ export type ReportStatus = "PENDING" | "DISMISSED" | "RESOLVED";
 
 export type RawReport = Record<string, unknown>;
 
+export type PaymentStatus =
+  | "PENDING"
+  | "PAID"
+  | "FAILED"
+  | "REFUND_REQUIRED"
+  | "REFUNDED";
+
+export type RawPayment = Record<string, unknown>;
+
 
 export const adminApi = {
   async getCategories() {
@@ -480,6 +489,39 @@ export const adminApi = {
       method: "POST",
       body: JSON.stringify({ reason }),
     });
+  },
+
+    getPayments(params: {
+    page?: number;
+    page_size?: number;
+    status?: PaymentStatus;
+    search?: string;
+  } = {}) {
+    const query = new URLSearchParams();
+
+    if (params.status) query.set("status", params.status);
+    if (params.search?.trim()) query.set("search", params.search.trim());
+
+    query.set("page", String(params.page ?? 1));
+    query.set("page_size", String(params.page_size ?? 20));
+
+    return apiRequest<unknown>(`/payments/admin/?${query.toString()}`);
+  },
+
+  getRefunds(params: { page?: number; page_size?: number } = {}) {
+    const query = new URLSearchParams();
+
+    query.set("page", String(params.page ?? 1));
+    query.set("page_size", String(params.page_size ?? 20));
+
+    return apiRequest<unknown>(`/payments/admin/refunds/?${query.toString()}`);
+  },
+
+  markPaymentRefunded(id: string) {
+    return apiRequest<unknown>(
+      `/payments/admin/refunds/${id}/mark-refunded/`,
+      { method: "POST" },
+    );
   },
 
   async getMerchandise() {
