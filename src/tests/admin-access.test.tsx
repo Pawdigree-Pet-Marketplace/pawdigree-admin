@@ -81,7 +81,7 @@ describe("role-based navigation and routes", () => {
 
   it("shows Admin operations without Super Admin sections", () => {
     renderSidebar("ADMIN");
-    expect(screen.getByRole("link", { name: "Customers" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Customer Support" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Vendor Applications" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Payments & Transactions" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Admin Management" })).not.toBeInTheDocument();
@@ -90,7 +90,7 @@ describe("role-based navigation and routes", () => {
 
   it("shows Admin navigation plus platform sections to Super Admin", () => {
     renderSidebar("SYSTEM_ADMIN");
-    expect(screen.getByRole("link", { name: "Customers" })).toBeInTheDocument();
+   expect(screen.getByRole("link", { name: "Customer Support" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Admin Management" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Roles & Permissions" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Audit Logs" })).toBeInTheDocument();
