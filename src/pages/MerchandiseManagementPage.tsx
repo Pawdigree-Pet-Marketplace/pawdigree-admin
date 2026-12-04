@@ -9,11 +9,11 @@ import {
 import {
   Check,
   Pencil,
-  Ban,
   Plus,
   RefreshCw,
   Search,
   Store,
+  Trash2,
   X,
 } from "lucide-react";
 
@@ -24,16 +24,6 @@ import {
   type VendorApplicationApi,
 } from "../services/adminApi";
 import { ApiError } from "../services/api";
-import { AdminPageHeader } from "../components/common/AdminPageHeader";
-import { AdminTable } from "../components/common/AdminTable";
-import { ActionButton } from "../components/common/ActionButton";
-import { Button } from "../components/common/Button";
-import { IconActionButton } from "../components/common/IconActionButton";
-import { EmptyState } from "../components/common/EmptyState";
-import { ErrorState } from "../components/common/ErrorState";
-import { LoadingState } from "../components/common/LoadingState";
-import { SearchFilterBar } from "../components/common/SearchFilterBar";
-import { StatusBadge } from "../components/common/StatusBadge";
 
 import "./auth/AdminManagement.css";
 import "./AccountPages.css";
@@ -48,6 +38,9 @@ type ProductDraft = {
   stock_quantity: string;
 };
 
+type ProductStatus = "pending" | "approved" | "rejected";
+type StatusFilter = "all" | ProductStatus;
+
 const emptyDraft: ProductDraft = {
   business: "",
   category: "",
@@ -57,9 +50,23 @@ const emptyDraft: ProductDraft = {
   stock_quantity: "0",
 };
 
+function getProductStatus(
+  product: MerchandiseProduct,
+  pendingIds: Set<number>,
+): ProductStatus {
+  if (pendingIds.has(product.id)) return "pending";
+  if (product.rejection_reason?.trim()) return "rejected";
+  if (product.approved === true) return "approved";
+
+  // Preserve the existing page's interpretation of unapproved products.
+  return "pending";
+}
+
 export function MerchandiseManagementPage() {
   const [products, setProducts] = useState<MerchandiseProduct[]>([]);
-  const [pendingProducts, setPendingProducts] = useState<MerchandiseProduct[]>([]);
+  const [pendingProducts, setPendingProducts] = useState<
+    MerchandiseProduct[]
+  >([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [businesses, setBusinesses] = useState<VendorApplicationApi[]>([]);
 
@@ -69,6 +76,8 @@ export function MerchandiseManagementPage() {
 
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
+  const [selectedStatus, setSelectedStatus] =
+    useState<StatusFilter>("all");
 
   const [editing, setEditing] = useState<MerchandiseProduct | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -78,7 +87,6 @@ export function MerchandiseManagementPage() {
     useState<MerchandiseProduct | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
 
-  // Load products, categories, approved businesses and pending listings.
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
@@ -96,7 +104,6 @@ export function MerchandiseManagementPage() {
         adminApi.getPendingMerchandisePage(1),
       ]);
 
-      // Collect all pending pages, not just the first page.
       let pendingPage = firstPendingPage;
       let pageNumber = 1;
       const allPendingProducts = [...pendingPage.results];
@@ -151,7 +158,6 @@ export function MerchandiseManagementPage() {
     [businesses],
   );
 
-  // Combine the normal product list and pending queue without duplicates.
   const allProducts = useMemo(() => {
     const productMap = new Map<number, MerchandiseProduct>();
 
@@ -171,17 +177,38 @@ export function MerchandiseManagementPage() {
     [pendingProducts],
   );
 
-  const visibleProducts = useMemo(
-    () =>
-      allProducts.filter((product) =>
-        `${product.name} ${
-          businessNames.get(String(product.business)) || ""
-        }`
-          .toLowerCase()
-          .includes(query.trim().toLowerCase()),
-      ),
-    [allProducts, businessNames, query],
-  );
+  const statusCounts = useMemo(() => {
+    const counts = {
+      all: allProducts.length,
+      pending: 0,
+      approved: 0,
+      rejected: 0,
+    };
+
+    allProducts.forEach((product) => {
+      counts[getProductStatus(product, pendingIds)] += 1;
+    });
+
+    return counts;
+  }, [allProducts, pendingIds]);
+
+  const visibleProducts = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase();
+
+    return allProducts.filter((product) => {
+      const matchesSearch = `${product.name} ${
+        businessNames.get(String(product.business)) || ""
+      }`
+        .toLowerCase()
+        .includes(normalizedQuery);
+
+      const matchesStatus =
+        selectedStatus === "all" ||
+        getProductStatus(product, pendingIds) === selectedStatus;
+
+      return matchesSearch && matchesStatus;
+    });
+  }, [allProducts, businessNames, pendingIds, query, selectedStatus]);
 
   function openCreate() {
     setEditing(null);
@@ -189,8 +216,8 @@ export function MerchandiseManagementPage() {
 
     setDraft({
       ...emptyDraft,
-      business: businesses[0]?.id || "",
-      category: String(categories[0]?.id || ""),
+      business: businesses[0]?.id ? String(businesses[0].id) : "",
+      category: categories[0]?.id ? String(categories[0].id) : "",
     });
 
     setError("");
@@ -289,6 +316,7 @@ export function MerchandiseManagementPage() {
   }
 
   async function approveProduct(product: MerchandiseProduct) {
+    if (!pendingIds.has(product.id)) return;
     if (!window.confirm(`Approve ${product.name}?`)) return;
 
     setReviewingId(product.id);
@@ -311,6 +339,12 @@ export function MerchandiseManagementPage() {
   async function rejectProduct() {
     if (!rejectingProduct || !rejectionReason.trim()) {
       setError("Please provide a rejection reason.");
+      return;
+    }
+
+    if (!pendingIds.has(rejectingProduct.id)) {
+      setRejectingProduct(null);
+      setRejectionReason("");
       return;
     }
 
@@ -338,23 +372,64 @@ export function MerchandiseManagementPage() {
     }
   }
 
+  const statusTabs: { label: string; value: StatusFilter }[] = [
+    { label: "All", value: "all" },
+    { label: "Pending", value: "pending" },
+    { label: "Approved", value: "approved" },
+    { label: "Rejected", value: "rejected" },
+  ];
+
   return (
-    <section className="admin-management-page">
-      <AdminPageHeader title="Merchandise" description="View and manage products across approved vendor businesses." actions={<><Button variant="secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={16} /> Refresh</Button><Button onClick={openCreate} disabled={!businesses.length || !categories.length}><Plus size={17} /> Add product</Button></>} />
+    <main className="admin-management-page merchandise-page">
+      <section className="admin-management-heading">
+       <div>
+          <h1>Merchandise</h1>
+          <p className="admin-management-description">
+            View and manage products across approved vendor businesses.
+          </p>
+        </div>
 
-      {error && <ErrorState message={error} />}
+        <div className="admin-notification-actions">
+          <button
+            type="button"
+            className="admin-refresh-button"
+            onClick={() => void load()}
+            disabled={loading}
+          >
+            <RefreshCw size={16} />
+            Refresh
+          </button>
 
-      <section className="admin-management-table-card">
+          <button
+            type="button"
+            className="admin-add-button"
+            onClick={openCreate}
+            disabled={!businesses.length || !categories.length}
+          >
+            <Plus size={17} />
+            Add product
+          </button>
+        </div>
+      </section>
+
+      {error && (
+        <div className="login-error" role="alert">
+          {error}
+        </div>
+      )}
+
+      <section className="admin-management-table-card merchandise-card">
         <div className="admin-table-heading">
           <div>
             <h2>Marketplace products</h2>
-            <p>{allProducts.length} products</p>
-            <p>{pendingProducts.length} awaiting approval</p>
+            <p>
+              {allProducts.length} products · {pendingProducts.length} in the
+              pending review queue
+            </p>
           </div>
         </div>
 
-        <div className="admin-table-toolbar">
-          <SearchFilterBar>
+        <div className="admin-table-toolbar merchandise-toolbar">
           <label className="admin-management-search">
             <Search size={18} />
 
@@ -366,46 +441,95 @@ export function MerchandiseManagementPage() {
               onChange={(event) => setQuery(event.target.value)}
             />
           </label>
-          </SearchFilterBar>
         </div>
 
-        {loading ? <LoadingState label="Loading merchandise…" /> : visibleProducts.length === 0 ? <EmptyState title={query ? "No matching products" : "No products found"} message="Products are managed by the marketplace products API." icon={<Store size={24} />} /> : (
-          <AdminTable label="Marketplace products" wrapperClassName="merchandise-table-scroll" className="admin-management-table merchandise-table">
-            <colgroup>
-              <col className="merchandise-column-product" />
-              <col className="merchandise-column-business" />
-              <col className="merchandise-column-category" />
-              <col className="merchandise-column-price" />
-              <col className="merchandise-column-stock" />
-              <col className="merchandise-column-status" />
-              <col className="merchandise-column-actions" />
-            </colgroup>
-            <thead className="merchandise-table__head">
+        <div
+          className="merchandise-status-tabs"
+          role="group"
+          aria-label="Filter products by approval status"
+        >
+          {statusTabs.map((tab) => (
+            <button
+              key={tab.value}
+              type="button"
+              className={`merchandise-status-tab ${
+                selectedStatus === tab.value ? "is-selected" : ""
+              }`}
+              aria-pressed={selectedStatus === tab.value}
+              onClick={() => setSelectedStatus(tab.value)}
+            >
+              <span>{tab.label}</span>
+              <span className="merchandise-tab-count">
+                {statusCounts[tab.value]}
+              </span>
+            </button>
+          ))}
+        </div>
+
+       <div
+  className="admin-management-table-wrapper merchandise-table-wrapper merchandise-table-scroll"
+  role="region"
+  aria-label="Marketplace products"
+  tabIndex={0}
+>
+          <table className="admin-management-table merchandise-table">
+            <thead>
               <tr>
-                <th scope="col">Product</th>
-                <th scope="col">Business</th>
-                <th scope="col">Category</th>
-                <th scope="col">Price</th>
-                <th scope="col">Stock</th>
-                <th scope="col">Status</th>
-                <th scope="col">Actions</th>
+                <th>Product</th>
+                <th>Business</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Stock</th>
+                <th>Status</th>
+                <th>Actions</th>
               </tr>
             </thead>
 
             <tbody>
-              {
+              {loading ? (
+                <tr>
+                  <td colSpan={7} className="admin-empty-cell">
+                    Loading products…
+                  </td>
+                </tr>
+              ) : visibleProducts.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="admin-empty-cell">
+                    <div className="admin-empty-state">
+                      <span className="admin-empty-icon">
+                        <Store size={24} />
+                      </span>
+
+                      <h3>
+                        {query
+                          ? "No matching products"
+                          : selectedStatus === "all"
+                            ? "No products found"
+                            : `No ${selectedStatus} products`}
+                      </h3>
+
+                      <p>
+                        {query
+                          ? "Try another product name or business name."
+                          : "Products returned by the marketplace API will appear here."}
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              ) : (
                 visibleProducts.map((product) => {
                   const isPending = pendingIds.has(product.id);
+                  const status = getProductStatus(product, pendingIds);
 
-                  const status = product.approved
-                    ? "Approved"
-                    : product.rejection_reason
-                      ? "Rejected"
-                      : "Pending review";
+                  const statusLabel = {
+                    pending: "Pending review",
+                    approved: "Approved",
+                    rejected: "Rejected",
+                  }[status];
 
                   return (
                     <tr key={product.id}>
-                      <td data-label="Product">
+                     <td className="merchandise-product-column" data-label="Product">
                         <div className="admin-person-cell">
                           <div>
                             <strong>{product.name}</strong>
@@ -428,44 +552,108 @@ export function MerchandiseManagementPage() {
                         )?.name || `Category #${product.category}`}
                       </td>
 
-                      <td data-label="Price">{product.price}</td>
+                    <td className="merchandise-number-cell" data-label="Price">
+                          {product.price}
+                      </td>
 
-                      <td data-label="Stock">{product.stock_quantity}</td>
+                   <td className="merchandise-number-cell" data-label="Stock">
+                          {product.stock_quantity}
+                      </td>
 
-                      <td data-label="Status">
-                        <StatusBadge tone={product.approved ? "success" : product.rejection_reason ? "danger" : "warning"}>{status}</StatusBadge>
+                     <td data-label="Status">
+                        <div className="merchandise-status-cell">
+                          <span
+                            className={`merchandise-status merchandise-status--${status}`}
+                          >
+                            {statusLabel}
+                          </span>
 
-                        {product.rejection_reason && (
-                          <small title={product.rejection_reason}>
-                            Reason: {product.rejection_reason}
-                          </small>
-                        )}
+                          {status === "rejected" &&
+                            product.rejection_reason && (
+                              <small
+                                className="merchandise-rejection-reason"
+                                title={product.rejection_reason}
+                              >
+                                Reason: {product.rejection_reason}
+                              </small>
+                            )}
+                        </div>
                       </td>
 
                       <td data-label="Actions">
                         <div className="merchandise-actions">
-                        <IconActionButton icon={<Pencil size={16} />} label={`Edit ${product.name}`} onClick={() => openEdit(product)} />
+                          <button
+                            type="button"
+                            className="admin-row-action"
+                            aria-label={`Edit ${product.name}`}
+                            title="Edit product"
+                            onClick={() => openEdit(product)}
+                          >
+                            <Pencil size={16} />
+                          </button>
 
-                        {product.is_active ? (
-                          <IconActionButton icon={<Ban size={16} />} label={`Deactivate ${product.name}`} tone="danger" onClick={() => void deactivate(product)} />
-                        ) : (
-                          <IconActionButton icon={<Check size={16} />} label={`Activate ${product.name}`} onClick={() => void activate(product)} />
-                        )}
+                          {product.is_active ? (
+                            <button
+                              type="button"
+                              className="admin-row-action"
+                              aria-label={`Deactivate ${product.name}`}
+                              title="Deactivate product"
+                              onClick={() => void deactivate(product)}
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="admin-row-action"
+                              aria-label={`Activate ${product.name}`}
+                              title="Activate product"
+                              onClick={() => void activate(product)}
+                            >
+                              <Check size={16} />
+                            </button>
+                          )}
 
-                        {isPending && (
-                          <>
-                            <ActionButton type="button" tone="approve" disabled={reviewingId === product.id} onClick={() => void approveProduct(product)}>Approve</ActionButton>
-                            <ActionButton type="button" tone="reject" disabled={reviewingId === product.id} onClick={() => { setRejectingProduct(product); setRejectionReason(""); setError(""); }}>Reject</ActionButton>
-                          </>
-                        )}
+                          {isPending && (
+                            <>
+                              <button
+                                type="button"
+                                className="admin-row-action merchandise-approve-action"
+                                title="Approve product"
+                                aria-label={`Approve ${product.name}`}
+                                disabled={reviewingId === product.id}
+                                onClick={() =>
+                                  void approveProduct(product)
+                                }
+                              >
+                                <Check size={16} />
+                              </button>
+
+                              <button
+                                type="button"
+                                className="admin-row-action merchandise-reject-action"
+                                title="Reject product"
+                                aria-label={`Reject ${product.name}`}
+                                disabled={reviewingId === product.id}
+                                onClick={() => {
+                                  setRejectingProduct(product);
+                                  setRejectionReason("");
+                                  setError("");
+                                }}
+                              >
+                                <X size={16} />
+                              </button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>
                   );
-                })}
+                })
+              )}
             </tbody>
-          </AdminTable>
-        )}
+          </table>
+        </div>
       </section>
 
       {rejectingProduct && (
@@ -515,9 +703,9 @@ export function MerchandiseManagementPage() {
               </label>
 
               <div className="admin-form-actions">
-                <ActionButton
+                <button
                   type="submit"
-                  tone="reject"
+                  className="admin-btn admin-btn-save"
                   disabled={
                     reviewingId === rejectingProduct.id ||
                     !rejectionReason.trim()
@@ -525,8 +713,8 @@ export function MerchandiseManagementPage() {
                 >
                   {reviewingId === rejectingProduct.id
                     ? "Rejecting…"
-                    : "Reject"}
-                </ActionButton>
+                    : "Confirm rejection"}
+                </button>
 
                 <button
                   type="button"
@@ -715,6 +903,6 @@ export function MerchandiseManagementPage() {
           </section>
         </div>
       )}
-    </section>
+    </main>
   );
 }
