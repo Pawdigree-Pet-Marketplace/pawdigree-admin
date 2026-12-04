@@ -13,8 +13,7 @@ import "./AdminSidebar.css";
 const ADMIN_NAV = [
   { title: "OVERVIEW", items: [{ label: "Dashboard", path: "/admin/dashboard", Icon: LayoutDashboard }] },
   { title: "USER MANAGEMENT", items: [
-    
-    { label: "Customers", path: "/admin/customers", Icon: Users },
+    { label: "Customer Support", path: "/admin/support", Icon: MessageCircle },
     { label: "Vendors", path: "/admin/vendors/list", Icon: Store },
     { label: "Vendor Applications", path: "/admin/vendors", Icon: BadgeCheck },
   ] },
@@ -32,7 +31,6 @@ const ADMIN_NAV = [
   ] },
   { title: "TRUST & SUPPORT", items: [
     { label: "Reviews & Reports", path: "/admin/reviews", Icon: Flag },
-    { label: "Customer Support", path: "/admin/support", Icon: MessageCircle },
   ] },
  { title: "INSIGHTS", items: [
  { label: "Platform Reports", path: "/admin/reports", Icon: ChartNoAxesCombined },
