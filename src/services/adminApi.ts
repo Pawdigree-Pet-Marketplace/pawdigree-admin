@@ -53,14 +53,31 @@ export interface AdminService extends ApiRecord {
   created_at: string;
   updated_at: string;
 }
-
+export type AdminServiceStatus = "pending" | "approved" | "rejected";
 export interface PendingServicesPage {
   count: number;
   next: string | null;
   previous: string | null;
   results: AdminService[];
 }
+export interface AdminServiceAvailability {
+  weekday: number;
+  start_time: string;
+  end_time: string;
+}
 
+export interface AdminServiceCreateInput {
+  business: string;
+  category: number;
+  name: string;
+  service_type: string;
+  description: string;
+  image?: string;
+  price: string;
+  duration: number;
+  availability_status: string;
+  availability: AdminServiceAvailability[];
+}
 export interface PendingPet extends ApiRecord {
   pet_id: number;
   vendor: number;
@@ -533,6 +550,27 @@ export const adminApi = {
     
   );
 },
+createAdminService(data: AdminServiceCreateInput) {
+  return apiRequest<AdminService>("/services/admin/create/", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+},
+  getServicesPage(params: {
+    status: AdminServiceStatus;
+    page?: number;
+    page_size?: number;
+  }) {
+    const query = new URLSearchParams();
+
+    query.set("status", params.status);
+    query.set("page", String(params.page ?? 1));
+    query.set("page_size", String(params.page_size ?? 12));
+
+    return apiRequest<PendingServicesPage>(
+      `/services/admin/?${query.toString()}`
+    );
+  },
   getPendingServicesPage(page = 1) {
     return apiRequest<PendingServicesPage>(
       `/services/admin/pending/?page=${page}`
@@ -540,6 +578,7 @@ export const adminApi = {
   },
 
   approveService(id: AdminService["service_id"]) {
+    
     return apiRequest<AdminService>(`/services/admin/${id}/approve/`, {
       method: "POST",
     });
