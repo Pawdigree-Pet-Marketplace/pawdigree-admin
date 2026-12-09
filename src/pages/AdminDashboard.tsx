@@ -18,9 +18,13 @@ import { AdminTable } from "../components/common/AdminTable";
 import { Button } from "../components/common/Button";
 import { EmptyState } from "../components/common/EmptyState";
 import { ErrorState } from "../components/common/ErrorState";
-import { LoadingState } from "../components/common/LoadingState";
 import { StatusBadge } from "../components/common/StatusBadge";
 import "./AdminDashboard.css";
+import {
+  SkeletonBlock,
+  SkeletonRegion,
+  TableSkeleton,
+} from "../components/common/skeletons";
 import { Package } from "lucide-react";
 const errorMessage = (error: unknown) => error instanceof ApiError ? error.message : "Something went wrong. Please try again.";
 const petName = (pet: PendingPet) => String(pet.name || pet.pet_name || pet.title || "Unnamed pet");
@@ -106,12 +110,24 @@ export const AdminDashboard = () => {
       <section className="dash-stats-grid" aria-label="Administration overview">
         <article className="dash-stat-card">
           <span className="dash-stat-icon"><Store size={18} /></span>
-          <strong className="dash-stat-value">{loadingVendors ? "…" : vendorError ? "—" : vendorCount ?? 0}</strong>
+          <strong className="dash-stat-value">
+            {loadingVendors ? (
+              <span role="status" aria-label="Loading pending vendor applications">
+                <SkeletonBlock width={48} height={28} />
+              </span>
+            ) : vendorError ? "—" : vendorCount ?? 0}
+          </strong>
           <span className="dash-stat-label">Pending vendor applications</span>
         </article>
         <article className="dash-stat-card">
           <span className="dash-stat-icon dash-coral"><PawPrint size={18} /></span>
-          <strong className="dash-stat-value">{loadingPets ? "…" : petError ? "—" : pets.length}</strong>
+          <strong className="dash-stat-value">
+            {loadingPets ? (
+              <span role="status" aria-label="Loading pet listings awaiting review">
+                <SkeletonBlock width={48} height={28} />
+              </span>
+            ) : petError ? "—" : pets.length}
+          </strong>
           <span className="dash-stat-label">Pet listings awaiting review</span>
         </article>
         <Link className="dash-stat-card" to="/admin/vendors">
@@ -180,9 +196,13 @@ export const AdminDashboard = () => {
             <h3 id="dash-queue-title">Items awaiting review</h3>
             <p>Recent vendor applications and pet listings from the Pawdigree backend.</p>
           </div>
-          <span className="dash-queue-count">{loadingVendors || loadingPets ? "…" : reviewItems.length} items</span>
+          <span className="dash-queue-count">{loadingVendors || loadingPets ? <SkeletonBlock width={36} height={12} /> : reviewItems.length} items</span>
         </div>
-        {loadingVendors || loadingPets ? <LoadingState label="Loading review items…" /> : reviewItems.length === 0 ? <EmptyState title="No items awaiting review" message="There are no items waiting for review right now." /> : <AdminTable label="Items awaiting review" minWidth={660} className="dash-review-table">
+        {loadingVendors || loadingPets ? (
+          <SkeletonRegion label="Loading review items…">
+            <TableSkeleton columns={5} rows={5} minWidth={660} />
+          </SkeletonRegion>
+        ) : reviewItems.length === 0 ? <EmptyState title="No items awaiting review" message="There are no items waiting for review right now." /> : <AdminTable label="Items awaiting review" minWidth={660} className="dash-review-table">
             <thead><tr><th scope="col">ITEM</th><th scope="col">QUEUE</th><th scope="col">DATE SUBMITTED</th><th scope="col">STATUS</th><th scope="col"><span className="visually-hidden">Open item</span></th></tr></thead>
             <tbody>
               {reviewItems.map((item) => (

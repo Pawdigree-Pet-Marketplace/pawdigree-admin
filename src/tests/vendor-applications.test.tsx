@@ -174,4 +174,30 @@ describe("VendorApplicationsPage", () => {
     expect(screen.getByRole("status", { name: "No matching vendor applications" })).toHaveTextContent("Try changing the search text or selected status.");
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
+
+  it("displays an accessible six-column skeleton while applications are loading", () => {
+    mockGetApplications.mockReturnValue(new Promise(() => {}));
+
+    const { container } = render(<VendorApplicationsPage />);
+
+    expect(
+      screen.getByRole("status", {
+        name: "Loading vendor applications…",
+      }),
+    ).toBeInTheDocument();
+
+    const skeletonTable = container.querySelector(
+      ".vendor-applications-table",
+    );
+
+    expect(skeletonTable).toBeInTheDocument();
+    expect(skeletonTable?.querySelectorAll("thead th")).toHaveLength(6);
+    expect(skeletonTable).toHaveAttribute("aria-hidden", "true");
+
+    const skeletonRows = container.querySelectorAll(
+      ".vendor-applications-table tbody tr",
+    );
+
+    expect(skeletonRows).toHaveLength(5);
+  });
 });
