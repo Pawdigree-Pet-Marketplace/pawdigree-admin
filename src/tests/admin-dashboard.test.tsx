@@ -45,4 +45,41 @@ describe("AdminDashboard", () => {
       expect(getPets).toHaveBeenCalledTimes(2);
     });
   });
-});
+
+  it("displays accessible skeletons while dashboard data is loading", () => {
+    getVendors.mockReturnValue(new Promise(() => {}));
+    getPets.mockReturnValue(new Promise(() => {}));
+
+    const { container } = render(
+      <MemoryRouter>
+        <AdminDashboard />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByRole("status", {
+        name: "Loading pending vendor applications",
+      }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole("status", {
+        name: "Loading pet listings awaiting review",
+      }),
+    ).toBeInTheDocument();
+
+    const queueLoading = screen.getByRole("status", {
+      name: "Loading review items…",
+    });
+
+    expect(queueLoading).toBeInTheDocument();
+
+    const skeletonTable = container.querySelector(
+      'table[aria-hidden="true"]',
+    );
+
+    expect(skeletonTable).toBeInTheDocument();
+    expect(skeletonTable?.querySelectorAll("thead th")).toHaveLength(5);
+    expect(skeletonTable?.querySelectorAll("tbody tr")).toHaveLength(5);
+  });
+})

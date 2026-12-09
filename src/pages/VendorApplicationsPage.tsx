@@ -13,7 +13,7 @@ import { AdminTable } from "../components/common/AdminTable";
 import { Button } from "../components/common/Button";
 import { EmptyState } from "../components/common/EmptyState";
 import { ErrorState } from "../components/common/ErrorState";
-import { LoadingState } from "../components/common/LoadingState";
+import { SkeletonBlock, SkeletonRegion } from "../components/common/skeletons";
 import { Modal } from "../components/common/Modal";
 import { SearchFilterBar } from "../components/common/SearchFilterBar";
 import { StatusBadge } from "../components/common/StatusBadge";
@@ -570,7 +570,47 @@ export function VendorApplicationsPage() {
           </SearchFilterBar>
         </div>
 
-        {loading ? <LoadingState label="Loading vendor applications…" /> : error ? null : filteredApplications.length === 0 ? <EmptyState title="No matching vendor applications" message="Try changing the search text or selected status." /> : (
+        {loading ? (
+          <SkeletonRegion label="Loading vendor applications…">
+            <AdminTable
+              label="Vendor applications"
+              minWidth={850}
+              className="vendor-applications-table"
+              aria-hidden="true"
+            >
+              <thead>
+                <tr>
+                  <th scope="col">Business</th>
+                  <th scope="col">Owner</th>
+                  <th scope="col">Business Type</th>
+                  <th scope="col">Date Submitted</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Review</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Array.from({ length: 5 }, (_, index) => (
+                  <tr key={index}>
+                    <td>
+                      <div className="vendor-business-cell">
+                        <SkeletonBlock width={43} height={43} borderRadius={12} />
+                        <div>
+                          <SkeletonBlock width={112} height={12} />
+                          <SkeletonBlock width={145} height={10} />
+                        </div>
+                      </div>
+                    </td>
+                    <td><SkeletonBlock width="75%" height={14} /></td>
+                    <td><SkeletonBlock width={94} height={24} borderRadius={7} /></td>
+                    <td><SkeletonBlock width={82} height={14} /></td>
+                    <td><SkeletonBlock width={72} height={24} borderRadius="var(--radius-pill)" /></td>
+                    <td><SkeletonBlock width={64} height={34} borderRadius={8} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </AdminTable>
+          </SkeletonRegion>
+        ) : error ? null : filteredApplications.length === 0 ? <EmptyState title="No matching vendor applications" message="Try changing the search text or selected status." /> : (
           <AdminTable label="Vendor applications" minWidth={850} className="vendor-applications-table">
             <thead>
               <tr>
