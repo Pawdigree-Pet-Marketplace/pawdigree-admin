@@ -8,7 +8,7 @@ import {
   Pencil,
   RefreshCw,
   CheckCircle,
-  Ban,
+  XCircle,
   ChevronLeft,
   ChevronRight,
   X,
@@ -21,7 +21,6 @@ import {
   updateAdministrator,
   type AdminAccount,
 } from "../../services/adminManagementApi";
-import { IconActionButton } from "../../components/common/IconActionButton";
 import "../AdminManagement.css";
 
 export default function AdminManagement() {
@@ -374,8 +373,35 @@ export default function AdminManagement() {
                         : "—"}
                     </td>
                     <td>
-                      <IconActionButton icon={<Pencil size={16} />} label={`Edit ${admin.first_name} ${admin.last_name}`} onClick={() => void handleEdit(admin)} />
-                      <IconActionButton icon={admin.is_active ? <Ban size={16} /> : <CheckCircle size={16} />} label={`${admin.is_active ? "Deactivate" : "Activate"} ${admin.username}`} tone={admin.is_active ? "danger" : "neutral"} onClick={() => void handleStatusChange(admin)} />
+                      <button
+                        type="button"
+                        className="management-icon-button"
+                        title="Edit administrator"
+                        aria-label={`Edit ${admin.first_name} ${admin.last_name}`}
+                        onClick={() => void handleEdit(admin)}
+                      >
+                        <Pencil size={16} />
+                      </button>
+
+                      <button
+                        type="button"
+                        className={`management-icon-button ${
+                          admin.is_active ? "danger" : ""
+                        }`}
+                        title={admin.is_active ? "Deactivate" : "Activate"}
+                        aria-label={
+                          admin.is_active
+                            ? `Deactivate ${admin.username}`
+                            : `Activate ${admin.username}`
+                        }
+                        onClick={() => void handleStatusChange(admin)}
+                      >
+                        {admin.is_active ? (
+                          <XCircle size={16} />
+                        ) : (
+                          <CheckCircle size={16} />
+                        )}
+                      </button>
                     </td>
                   </tr>
                 ))
@@ -412,7 +438,7 @@ export default function AdminManagement() {
           </div>
         </div>
       </section>
-
+     
       {editingAdmin && (
         <div className="admin-modal-backdrop">
           <section

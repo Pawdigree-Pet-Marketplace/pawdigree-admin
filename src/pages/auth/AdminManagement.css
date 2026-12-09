@@ -45,7 +45,9 @@
 .admin-empty-add-link:hover {
   background: #195653;
 }
-
+.management-icon-button + .management-icon-button {
+  margin-left: 8px;
+}
 .admin-management-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
