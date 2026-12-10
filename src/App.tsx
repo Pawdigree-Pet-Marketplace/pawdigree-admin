@@ -16,6 +16,7 @@ import { SuperAdminRoute } from "./components/auth/SuperAdminRoute";
 import { BookingsManagement } from "./pages/admin/BookingsManagement";
 import { isSuperAdmin } from "./services/adminRoles";
 import UserManagement from "./pages/auth/UserManagement";
+import SupportPage from "./pages/admin/SupportPage";
 import { PetListingsManagementPage } from "./pages/auth/PetListingsManagementPage";
 import VendorApplicationsPage from "./pages/VendorApplicationsPage";
 import { CategoriesManagement } from "./pages/CategoriesManagement";
@@ -63,6 +64,9 @@ const PAGE_INFO: Record<string, { title: string }> = {
   "/admin/vendors": {
     title: "Vendor Applications",
   },
+  "/admin/support": {
+  title: "Support",
+},
   "/admin/listings/categories": {
     title: "Categories Management",
   },
@@ -190,7 +194,8 @@ function Layout() {
                 <AdminForm />
               </SuperAdminRoute>
             }
-          />
+    />
+    <Route path="/admin/support" element={<SupportPage />} />
           <Route path="/admin/vendors" element={<VendorApplicationsPage />} />
           <Route
             path="/admin/users"

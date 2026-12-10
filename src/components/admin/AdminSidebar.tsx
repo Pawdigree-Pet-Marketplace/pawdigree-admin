@@ -13,7 +13,7 @@ import "./AdminSidebar.css";
 const ADMIN_NAV = [
   { title: "OVERVIEW", items: [{ label: "Dashboard", path: "/admin/dashboard", Icon: LayoutDashboard }] },
   { title: "USER MANAGEMENT", items: [
-    { label: "Customer Support", path: "/admin/support", Icon: MessageCircle },
+   { label: "Support", path: "/admin/support", Icon: MessageCircle },
     { label: "Vendors", path: "/admin/vendors/list", Icon: Store },
     { label: "Vendor Applications", path: "/admin/vendors", Icon: BadgeCheck },
   ] },
