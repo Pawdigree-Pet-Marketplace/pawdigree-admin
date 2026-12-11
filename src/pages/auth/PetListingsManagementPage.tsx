@@ -19,6 +19,7 @@ import {
   type AdminPetCreateInput,
 } from "../../services/adminApi";
 import { ApiError } from "../../services/api";
+import { confirmAction } from "../../utils/notifications";
 import { AdminPageHeader } from "../../components/common/AdminPageHeader";
 import { AdminTable } from "../../components/common/AdminTable";
 import { ActionButton } from "../../components/common/ActionButton";
@@ -473,53 +474,58 @@ export function PetListingsManagementPage() {
   };
 
   const deactivateListing = async (pet: PendingPet) => {
-    const confirmed = window.confirm(
-      `Deactivate "${pet.name}"? Customers will no longer see this listing.`
-    );
+  const confirmed = await confirmAction({
+    title: "Deactivate pet listing?",
+    text: `Are you sure you want to deactivate "${pet.name}"? Customers will no longer see this listing.`,
+    confirmButtonText: "Yes, deactivate",
+    cancelButtonText: "Keep listing",
+    danger: true,
+  });
 
-    if (!confirmed) return;
+  if (!confirmed) return;
 
-    setBusyId(pet.pet_id);
-    setError("");
-    setSuccess("");
+  setBusyId(pet.pet_id);
+  setError("");
+  setSuccess("");
 
-    try {
-      await adminApi.deactivateAdminPetListing(pet.pet_id);
+  try {
+    await adminApi.deactivateAdminPetListing(pet.pet_id);
 
-      setSelectedPet(null);
-      setSuccess(`${pet.name} was deactivated successfully.`);
-      setReload((value) => value + 1);
-    } catch (cause) {
-      setError(errorMessage(cause));
-    } finally {
-      setBusyId(null);
-    }
-  };
-
+    setSelectedPet(null);
+    setSuccess(`${pet.name} was deactivated successfully.`);
+    setReload((value) => value + 1);
+  } catch (cause) {
+    setError(errorMessage(cause));
+  } finally {
+    setBusyId(null);
+  }
+};
   const approveListing = async (pet: PendingPet) => {
-    const confirmed = window.confirm(
-      `Approve "${pet.name}"? This listing will become approved.`
-    );
+  const confirmed = await confirmAction({
+    title: "Approve pet listing?",
+    text: `Are you sure you want to approve "${pet.name}"? This listing will become approved.`,
+    confirmButtonText: "Yes, approve",
+    cancelButtonText: "Cancel",
+  });
 
-    if (!confirmed) return;
+  if (!confirmed) return;
 
-    setBusyId(pet.pet_id);
-    setError("");
-    setSuccess("");
+  setBusyId(pet.pet_id);
+  setError("");
+  setSuccess("");
 
-    try {
-      await adminApi.approvePet(pet.pet_id);
+  try {
+    await adminApi.approvePet(pet.pet_id);
 
-      setSelectedPet(null);
-      setSuccess(`${pet.name} was approved successfully.`);
-      setReload((value) => value + 1);
-    } catch (cause) {
-      setError(errorMessage(cause));
-    } finally {
-      setBusyId(null);
-    }
-  };
-
+    setSelectedPet(null);
+    setSuccess(`${pet.name} was approved successfully.`);
+    setReload((value) => value + 1);
+  } catch (cause) {
+    setError(errorMessage(cause));
+  } finally {
+    setBusyId(null);
+  }
+};
   const rejectListing = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
