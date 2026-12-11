@@ -24,7 +24,7 @@ import {
   type VendorApplicationApi,
 } from "../services/adminApi";
 import { ApiError } from "../services/api";
-
+import { confirmAction } from "../utils/notifications";
 import "./auth/AdminManagement.css";
 import "./AccountPages.css";
 import "./MerchandiseManagementPage.css";
@@ -281,21 +281,29 @@ export function MerchandiseManagementPage() {
   }
 
   async function deactivate(product: MerchandiseProduct) {
-    if (!window.confirm(`Deactivate ${product.name}?`)) return;
+  const confirmed = await confirmAction({
+    title: "Deactivate product?",
+    text: `Are you sure you want to deactivate ${product.name}?`,
+    confirmButtonText: "Yes, deactivate",
+    cancelButtonText: "Keep product",
+    danger: true,
+  });
 
-    setError("");
+  if (!confirmed) return;
 
-    try {
-      await adminApi.deactivateMerchandise(product.id);
-      await load();
-    } catch (cause) {
-      setError(
-        cause instanceof ApiError
-          ? cause.message
-          : "Could not deactivate this product.",
-      );
-    }
+  setError("");
+
+  try {
+    await adminApi.deactivateMerchandise(product.id);
+    await load();
+  } catch (cause) {
+    setError(
+      cause instanceof ApiError
+        ? cause.message
+        : "Could not deactivate this product.",
+    );
   }
+}
 
   async function activate(product: MerchandiseProduct) {
     setError("");
@@ -315,26 +323,34 @@ export function MerchandiseManagementPage() {
     }
   }
 
-  async function approveProduct(product: MerchandiseProduct) {
-    if (!pendingIds.has(product.id)) return;
-    if (!window.confirm(`Approve ${product.name}?`)) return;
+ async function approveProduct(product: MerchandiseProduct) {
+  if (!pendingIds.has(product.id)) return;
 
-    setReviewingId(product.id);
-    setError("");
+  const confirmed = await confirmAction({
+    title: "Approve product?",
+    text: `Are you sure you want to approve ${product.name}?`,
+    confirmButtonText: "Yes, approve",
+    cancelButtonText: "Cancel",
+  });
 
-    try {
-      await adminApi.approveMerchandise(product.id);
-      await load();
-    } catch (cause) {
-      setError(
-        cause instanceof ApiError
-          ? cause.message
-          : "Could not approve this product.",
-      );
-    } finally {
-      setReviewingId(null);
-    }
+  if (!confirmed) return;
+
+  setReviewingId(product.id);
+  setError("");
+
+  try {
+    await adminApi.approveMerchandise(product.id);
+    await load();
+  } catch (cause) {
+    setError(
+      cause instanceof ApiError
+        ? cause.message
+        : "Could not approve this product.",
+    );
+  } finally {
+    setReviewingId(null);
   }
+}
 
   async function rejectProduct() {
     if (!rejectingProduct || !rejectionReason.trim()) {
