@@ -8,12 +8,14 @@
   white-space: normal;
 }
 
-.vendor-directory-table col:nth-child(1) { width: 19%; }
-.vendor-directory-table col:nth-child(2) { width: 17%; }
-.vendor-directory-table col:nth-child(3) { width: 15%; }
-.vendor-directory-table col:nth-child(4) { width: 14%; }
-.vendor-directory-table col:nth-child(5) { width: 23%; }
-.vendor-directory-table col:nth-child(6) { width: 12%; }
+.vendor-directory-table col:nth-child(1) { width: 17%; }
+.vendor-directory-table col:nth-child(2) { width: 13%; }
+.vendor-directory-table col:nth-child(3) { width: 11%; }
+.vendor-directory-table col:nth-child(4) { width: 12%; }
+.vendor-directory-table col:nth-child(5) { width: 16%; }
+.vendor-directory-table col:nth-child(6) { width: 9%; }
+.vendor-directory-table col:nth-child(7) { width: 9%; }
+.vendor-directory-table col:nth-child(8) { width: 13%; }
 
 .vendor-directory-table th,
 .vendor-directory-table td {
@@ -121,5 +123,88 @@
   .vendor-directory-table td {
     grid-template-columns: minmax(76px, .3fr) minmax(0, 1fr);
     gap: 8px;
+  }
+}
+
+
+/* Business description expansion */
+.vendor-directory-description-toggle {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #216C68;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.vendor-directory-description-toggle:hover {
+  text-decoration: underline;
+}
+
+/* Business activation status */
+.vendor-directory-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.vendor-directory-status--active {
+  color: #216C68;
+  background: #e5f3ed;
+}
+
+.vendor-directory-status--inactive {
+  color: #8b5145;
+  background: #f9e9e5;
+}
+
+/* Business activation actions */
+.vendor-directory-status-button {
+  min-width: 88px;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease, opacity 0.2s ease;
+}
+
+.vendor-directory-status-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.vendor-directory-status-button--activate {
+  color: #216C68;
+  background: #e5f3ed;
+  border-color: #c5e3d7;
+}
+
+.vendor-directory-status-button--activate:hover:not(:disabled) {
+  background: #d2eade;
+}
+
+.vendor-directory-status-button--deactivate {
+  color: #a94035;
+  background: #f9e9e5;
+  border-color: #efd0c9;
+}
+
+.vendor-directory-status-button--deactivate:hover:not(:disabled) {
+  background: #f3d9d2;
+}
+
+@media (max-width: 900px) {
+  .vendor-directory-status-button {
+    min-width: 100px;
   }
 }
