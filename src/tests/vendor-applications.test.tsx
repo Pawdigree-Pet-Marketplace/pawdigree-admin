@@ -34,7 +34,7 @@ const applicationsResponse: PaginatedVendorApplications = {
       email: "jane@example.com",
       contact_number: "0700000000",
       address: "Kampala, Uganda",
-      verification_status: "pending",
+      verification_status: "pending", is_active: false,
       created_at: "2026-10-20T10:00:00Z",
       updated_at: "2026-10-20T10:00:00Z",
       categories: [
@@ -54,7 +54,7 @@ const applicationsResponse: PaginatedVendorApplications = {
       email: "john@example.com",
       contact_number: "0711111111",
       address: "Entebbe, Uganda",
-      verification_status: "approved",
+      verification_status: "approved", is_active: false,
       created_at: "2026-10-19T10:00:00Z",
       updated_at: "2026-10-19T10:00:00Z",
       categories: [],

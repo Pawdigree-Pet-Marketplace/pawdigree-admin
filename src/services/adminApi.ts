@@ -264,6 +264,7 @@ export interface VendorApplicationApi extends ApiRecord {
   categories?: VendorCategory[];
   documents?: VendorDocument[];
   verification_status: VendorApiStatus;
+  is_active: boolean;
   decision_reason?: string | null;
   vendor_response?: string | null;
   reviewed_at?: string | null;
@@ -806,6 +807,13 @@ rejectMerchandise(id: MerchandiseProduct["id"], reason: string) {
     return apiRequest<VendorApplicationApi>(
       `/businesses/admin/${id}/`
     );
+  },
+
+  updateBusinessStatus(id: string, is_active: boolean) {
+    return apiRequest<VendorApplicationApi>(`/businesses/admin/${id}/status/`, {
+      method: "PATCH",
+      body: JSON.stringify({ is_active }),
+    });
   },
 
   decideVendorApplication(

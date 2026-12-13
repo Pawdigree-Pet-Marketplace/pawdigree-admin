@@ -19,7 +19,7 @@ describe("AdminDashboard", () => {
   beforeEach(() => {
     getVendors.mockReset();
     getPets.mockReset();
-    getVendors.mockResolvedValue({ count: 1, next: null, previous: null, results: [{ id: "vendor-1", name: "Happy Paws", verification_status: "pending", created_at: "2026-11-30" }] });
+    getVendors.mockResolvedValue({ count: 1, next: null, previous: null, results: [{ id: "vendor-1", name: "Happy Paws", verification_status: "pending", is_active: false, created_at: "2026-11-30" }] });
     getPets.mockResolvedValue([{ pet_id: 8, vendor: 3, business: 4, listing_type: "ADOPTION", name: "Milo", species: "DOG", breed: "Mixed", age: 24, gender: "UNKNOWN", size: "MEDIUM", description: "Friendly", approved: false, review_status: "PENDING", rejection_reason: "", reviewed_at: null, is_active: true, price: null, adoption_status: "AVAILABLE", images: [], created_at: "2026-11-29", updated_at: "2026-11-29" }]);
   });
 
