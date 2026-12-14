@@ -40,6 +40,7 @@ jobs:
           DEPLOY_USER: ${{ secrets.SERVER_USER }}
         run: |
           if [ "$GITHUB_REF_NAME" = "main" ]; then ENVNAME=prod; else ENVNAME=staging; fi
+
           mkdir -p ~/.ssh
           echo "$SSH_KEY" > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
