@@ -5,7 +5,7 @@ import {
   BadgeCheck, Banknote, Bell, CalendarDays, ChartNoAxesCombined,
   ClipboardList, Flag, LayoutDashboard, Layers,
   MessageCircle, PawPrint, Settings, Shield, ShoppingBag,
-  ShoppingCart, Store, UserRound, Users, Wrench, X, PanelLeftClose,
+  ShoppingCart, Store, UserRound, Users, Wrench, X, PanelLeftClose, WalletCards,
 } from "lucide-react";
 import { isSuperAdmin } from "../../services/adminRoles";
 import "./AdminSidebar.css";
@@ -28,6 +28,7 @@ const ADMIN_NAV = [
     { label: "Bookings", path: "/admin/bookings", Icon: CalendarDays },
     { label: "Orders", path: "/admin/orders", Icon: ShoppingCart },
     { label: "Payments & Transactions", path: "/admin/payments", Icon: Banknote },
+    { label: "Admin Wallet", path: "/admin/wallet", Icon: WalletCards },
   ] },
   { title: "TRUST & SUPPORT", items: [
     { label: "Reviews & Reports", path: "/admin/reviews", Icon: Flag },
