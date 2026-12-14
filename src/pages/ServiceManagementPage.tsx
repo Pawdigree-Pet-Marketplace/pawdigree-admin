@@ -947,7 +947,21 @@ const handleApprove = async (service: AdminService) => {
             >
               <div className="service-form-section">
                 <h3>Business and service details</h3>
-
+ <label htmlFor="service-image">Image URL (optional)</label>
+                <input
+                  id="service-image"
+                  type="url"
+                  value={serviceForm.image}
+                  onChange={(event) =>
+                    updateServiceField("image", event.target.value)
+                  }
+                  placeholder="https://example.com/service-image.jpg"
+                  disabled={creating}
+                />
+                <p className="service-form-help">
+                  Enter an image URL if one is available. This field does
+                  not upload a file.
+                </p>
                 <label htmlFor="service-business">
                   Approved Pet Services business *
                 </label>
@@ -1081,21 +1095,7 @@ const handleApprove = async (service: AdminService) => {
                   </div>
                 </div>
 
-                <label htmlFor="service-image">Image URL (optional)</label>
-                <input
-                  id="service-image"
-                  type="url"
-                  value={serviceForm.image}
-                  onChange={(event) =>
-                    updateServiceField("image", event.target.value)
-                  }
-                  placeholder="https://example.com/service-image.jpg"
-                  disabled={creating}
-                />
-                <p className="service-form-help">
-                  Enter an image URL if one is available. This field does
-                  not upload a file.
-                </p>
+
               </div>
 
               <div className="service-form-section">

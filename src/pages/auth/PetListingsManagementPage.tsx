@@ -204,7 +204,7 @@ export function PetListingsManagementPage() {
   }, [appliedFilters, page, reload]);
 
   // Close the creation form and release its image previews.
- 
+
   const closeCreateForm = () => {
     clearImagePreviews();
     setSelectedImages([]);
@@ -865,6 +865,63 @@ export function PetListingsManagementPage() {
                   {error}
                 </div>
               )}
+    <label className="pet-admin-image-upload">
+                Pet photos (maximum 10)
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  disabled={createLoading}
+                  onChange={(event) => {
+                    const files = Array.from(event.target.files ?? []);
+
+                    if (files.length > 10) {
+                      setError("You can select a maximum of 10 images.");
+                      event.target.value = "";
+                      return;
+                    }
+
+                    setError("");
+                    setSelectedImages(files);
+                  }}
+                />
+              </label>
+
+              {imagePreviews.length > 0 && (
+                <div className="pet-admin-image-previews">
+                  {imagePreviews.map((preview, index) => (
+                    <div key={`${preview}-${index}`}>
+                      <img
+                        src={preview}
+                        alt={`Selected pet photo ${index + 1}`}
+                      />
+
+                      <span>
+                        {index === 0 ? "Primary photo" : `Photo ${index + 1}`}
+                      </span>
+
+                      <button
+                        type="button"
+                        disabled={createLoading}
+                        onClick={() =>
+                          setSelectedImages((current) =>
+                            current.filter(
+                              (_, imageIndex) => imageIndex !== index
+                            )
+                          )
+                        }
+                      >
+                        <X size={14} /> Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <p className="pet-admin-note">
+                All new pet listings are submitted for admin review. The first
+                uploaded photo becomes the primary image.
+              </p>
 
               <label>
                 Business
@@ -1045,63 +1102,6 @@ export function PetListingsManagementPage() {
                 />
               </label>
 
-              <label className="pet-admin-image-upload">
-                Pet photos (maximum 10)
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  disabled={createLoading}
-                  onChange={(event) => {
-                    const files = Array.from(event.target.files ?? []);
-
-                    if (files.length > 10) {
-                      setError("You can select a maximum of 10 images.");
-                      event.target.value = "";
-                      return;
-                    }
-
-                    setError("");
-                    setSelectedImages(files);
-                  }}
-                />
-              </label>
-
-              {imagePreviews.length > 0 && (
-                <div className="pet-admin-image-previews">
-                  {imagePreviews.map((preview, index) => (
-                    <div key={`${preview}-${index}`}>
-                      <img
-                        src={preview}
-                        alt={`Selected pet photo ${index + 1}`}
-                      />
-
-                      <span>
-                        {index === 0 ? "Primary photo" : `Photo ${index + 1}`}
-                      </span>
-
-                      <button
-                        type="button"
-                        disabled={createLoading}
-                        onClick={() =>
-                          setSelectedImages((current) =>
-                            current.filter(
-                              (_, imageIndex) => imageIndex !== index
-                            )
-                          )
-                        }
-                      >
-                        <X size={14} /> Remove
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <p className="pet-admin-note">
-                All new pet listings are submitted for admin review. The first
-                uploaded photo becomes the primary image.
-              </p>
 
               <div className="management-modal-actions">
                 <button

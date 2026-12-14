@@ -51,8 +51,9 @@ describe("MerchandiseManagementPage", () => {
   it("shows all merchandise fields in a flexible table and keeps actions accessible", async () => {
     render(<MerchandiseManagementPage />);
 
-    const tableRegion = await screen.findByRole("region", { name: "Marketplace products" });
-    const table = within(tableRegion).getByRole("table");
+   const tableRegion = await screen.findByRole("region", { name: "Marketplace products" });
+await screen.findByText(product.name);
+const table = within(tableRegion).getByRole("table");
     expect(tableRegion).toHaveClass("merchandise-table-scroll");
     expect(table).toHaveClass("merchandise-table");
     expect(table).not.toHaveStyle({ minWidth: "920px" });
