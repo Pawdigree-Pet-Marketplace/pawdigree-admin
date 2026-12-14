@@ -26,6 +26,7 @@ import {
   type VendorApplicationApi,
 } from "../services/adminApi";
 import { ApiError } from "../services/api";
+import { confirmAction } from "../utils/notifications";
 import { AdminPageHeader } from "../components/common/AdminPageHeader";
 import { AdminTable } from "../components/common/AdminTable";
 import { ActionButton } from "../components/common/ActionButton";
@@ -258,30 +259,33 @@ export function ServiceManagementPage() {
     setError("");
     setSuccess("");
   };
+const handleApprove = async (service: AdminService) => {
+  const confirmed = await confirmAction({
+    title: "Approve service?",
+    text: `Are you sure you want to approve "${service.name}"?`,
+    confirmButtonText: "Yes, approve",
+    cancelButtonText: "Cancel",
+  });
 
-  const handleApprove = async (service: AdminService) => {
-    const confirmed = window.confirm(
-      `Are you sure you want to approve "${service.name}"?`,
+  if (!confirmed) return;
+
+  setReviewingId(service.service_id);
+  setError("");
+
+  try {
+    await adminApi.approveService(service.service_id);
+    await load();
+  } catch (cause) {
+    setError(
+      cause instanceof ApiError
+        ? cause.message
+        : "Could not approve this service.",
     );
+  } finally {
+    setReviewingId(null);
+  }
+};
 
-    if (!confirmed) return;
-
-    setReviewingId(service.service_id);
-    setError("");
-
-    try {
-      await adminApi.approveService(service.service_id);
-      await load();
-    } catch (cause) {
-      setError(
-        cause instanceof ApiError
-          ? cause.message
-          : "Could not approve this service.",
-      );
-    } finally {
-      setReviewingId(null);
-    }
-  };
 
   const openRejectModal = (service: AdminService) => {
     setRejectingService(service);

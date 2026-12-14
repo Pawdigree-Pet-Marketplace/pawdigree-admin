@@ -6,6 +6,7 @@ import {
   type VendorDecision,
   type VendorDocument,
 } from "../services/adminApi";
+import { confirmAction } from "../utils/notifications";
 import { ApiError } from "../services/api";
 import { ActionButton } from "../components/common/ActionButton";
 import { AdminPageHeader } from "../components/common/AdminPageHeader";
@@ -354,13 +355,16 @@ export function VendorApplicationsPage() {
     }
 
     if (action === "suspend") {
-      const confirmed = window.confirm(
-        `Are you sure you want to suspend ${selectedApplication.businessName}?`,
-      );
+  const confirmed = await confirmAction({
+    title: "Suspend vendor?",
+    text: `Are you sure you want to suspend ${selectedApplication.businessName}?`,
+    confirmButtonText: "Yes, suspend vendor",
+    cancelButtonText: "Cancel",
+    danger: true,
+  });
 
-      if (!confirmed) return;
-    }
-
+  if (!confirmed) return;
+}
     setSubmittingDecision(true);
     setFeedback("");
 
