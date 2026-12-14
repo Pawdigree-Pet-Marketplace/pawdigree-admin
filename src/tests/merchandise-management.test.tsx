@@ -38,7 +38,7 @@ describe("MerchandiseManagementPage", () => {
       count: 1,
       next: null,
       previous: null,
-      results: [{ id: "7", name: "Paw Supplies", verification_status: "approved", created_at: "2026-11-30" }],
+      results: [{ id: "7", name: "Paw Supplies", verification_status: "approved", is_active: false, created_at: "2026-11-30" }],
     });
     vi.mocked(adminApi.getPendingMerchandisePage).mockResolvedValue({
       count: 0,

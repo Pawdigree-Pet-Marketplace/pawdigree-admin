@@ -1,0 +1,430 @@
+
+.support-page {
+  --support-teal: var(--teal, #216c68);
+  --support-coral: var(--coral, #fb8665);
+  --support-ink: var(--ink, #2c302f);
+  --support-paper: var(--paper, #ffffff);
+  --support-muted: var(--gray, #7b8583);
+  --support-border: var(--border, #e7eae8);
+
+  max-width: 1500px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 28px 24px 140px;
+  color: var(--support-ink);
+  font-family: inherit;
+}
+
+.support-overview,
+.support-filters,
+.support-table-card {
+  overflow: hidden;
+  margin-bottom: 22px;
+  border: 1px solid var(--support-border);
+  border-radius: 18px;
+  background: var(--support-paper);
+  box-shadow: 0 8px 24px rgba(44, 48, 47, .035);
+}
+
+.support-overview {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 20px 22px;
+}
+
+.support-overview-icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  place-items: center;
+  border-radius: 14px;
+  background: #e8f2f0;
+  color: var(--support-teal);
+}
+
+.support-overview h2,
+.support-table-header h2 {
+  margin: 0;
+  color: var(--support-ink);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.support-overview p,
+.support-table-header p {
+  margin: 6px 0 0;
+  color: var(--support-muted);
+  font-size: 12px;
+}
+
+.support-request-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-bottom: 20px;
+}
+
+.support-request-tabs button {
+  min-height: 40px;
+  padding: 10px 16px;
+  border: 1px solid var(--support-border);
+  border-radius: 10px;
+  background: var(--support-paper);
+  color: var(--support-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background .18s, color .18s, border-color .18s;
+}
+
+.support-request-tabs button:hover,
+.support-request-tabs button.active {
+  border-color: var(--support-teal);
+  background: #e8f2f0;
+  color: var(--support-teal);
+}
+
+.support-filters {
+  padding: 22px;
+}
+
+.support-filter-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 20px;
+  color: var(--support-teal);
+}
+
+.support-filter-heading h2 {
+  margin: 0;
+  color: var(--support-ink);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.support-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.support-filter-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.support-filter-field label {
+  color: var(--support-ink);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.support-filter-field input,
+.support-filter-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 43px;
+  padding: 10px 12px;
+  border: 1px solid var(--support-border);
+  border-radius: 10px;
+  outline: none;
+  background: var(--support-paper);
+  color: var(--support-ink);
+  font-family: inherit;
+  font-size: 12px;
+  box-sizing: border-box;
+  transition: border-color .18s, box-shadow .18s;
+}
+
+.support-filter-field input:focus,
+.support-filter-field select:focus {
+  border-color: var(--support-teal);
+  box-shadow: 0 0 0 3px rgba(33, 108, 104, .1);
+}
+
+.support-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.support-apply-button,
+.support-clear-button,
+.support-pagination-buttons button,
+.support-error button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 10px 15px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background .18s, border-color .18s;
+}
+
+.support-apply-button {
+  border: 1px solid var(--support-teal);
+  background: var(--support-teal);
+  color: #fff;
+}
+
+.support-apply-button:hover {
+  background: #195b57;
+}
+
+.support-clear-button,
+.support-pagination-buttons button,
+.support-error button {
+  border: 1px solid var(--support-border);
+  background: var(--support-paper);
+  color: var(--support-ink);
+}
+
+.support-clear-button:hover:not(:disabled),
+.support-pagination-buttons button:hover:not(:disabled),
+.support-error button:hover:not(:disabled) {
+  border-color: var(--support-teal);
+  color: var(--support-teal);
+}
+
+.support-clear-button:disabled,
+.support-pagination-buttons button:disabled,
+.support-error button:disabled {
+  cursor: not-allowed;
+  opacity: .5;
+}
+
+.support-table-header {
+  padding: 20px 22px;
+  border-bottom: 1px solid var(--support-border);
+}
+
+.support-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.support-table th {
+  padding: 13px 15px;
+  border-bottom: 1px solid var(--support-border);
+  background: #f7f9f8;
+  color: #65716e;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.support-table td {
+  padding: 15px;
+  border-bottom: 1px solid #edf0ee;
+  color: var(--support-ink);
+  font-size: 12px;
+  vertical-align: middle;
+}
+
+.support-table tbody tr:hover {
+  background: rgba(231, 241, 240, .35);
+}
+
+.support-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.support-ticket-cell strong {
+  color: var(--support-teal);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.support-subject-cell {
+  min-width: 220px;
+  max-width: 320px;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.support-date-cell {
+  min-width: 160px;
+  white-space: nowrap;
+}
+
+.support-requester-badge,
+.support-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: #eef2f1;
+  color: #53615e;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.support-requester-badge.customer {
+  background: #e8f2f0;
+  color: #216c68;
+}
+
+.support-requester-badge.vendor {
+  background: #fff0e9;
+  color: #b85f43;
+}
+
+.support-status-badge.open {
+  background: #fff4df;
+  color: #96651a;
+}
+
+.support-status-badge.in_progress {
+  background: #e8f2ff;
+  color: #356b9d;
+}
+
+.support-status-badge.resolved {
+  background: #e8f2f0;
+  color: #216c68;
+}
+
+.support-status-badge.closed {
+  background: #eef0ef;
+  color: #68716f;
+}
+
+.support-table-message {
+  padding: 44px 20px !important;
+  color: var(--support-muted) !important;
+  text-align: center;
+}
+
+.support-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 16px;
+  padding: 15px 17px;
+  border: 1px solid rgba(251, 134, 101, .35);
+  border-radius: 12px;
+  background: rgba(251, 134, 101, .09);
+}
+
+.support-error strong {
+  color: #b94e32;
+  font-size: 12px;
+}
+
+.support-error p {
+  margin: 5px 0 0;
+  color: var(--support-ink);
+  font-size: 12px;
+}
+
+.support-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--support-border);
+}
+
+.support-pagination > p {
+  margin: 0;
+  color: var(--support-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.support-pagination-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.support-pagination-buttons button {
+  min-height: 36px;
+  padding: 8px 12px;
+  font-size: 11px;
+}
+
+.support-spin {
+  animation: support-spin 1s linear infinite;
+}
+
+@keyframes support-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 1100px) {
+  .support-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .support-page {
+    padding: 22px 14px 100px;
+  }
+
+  .support-overview {
+    padding: 16px;
+  }
+
+  .support-filter-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .support-filter-actions {
+    flex-direction: column;
+  }
+
+  .support-filter-actions button {
+    width: 100%;
+  }
+
+  .support-error {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .support-pagination {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .support-pagination-buttons {
+    width: 100%;
+  }
+
+  .support-pagination-buttons button {
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .support-spin {
+    animation: none;
+  }
+
+  .support-request-tabs button,
+  .support-filter-field input,
+  .support-filter-field select {
+    transition: none;
+  }
+}

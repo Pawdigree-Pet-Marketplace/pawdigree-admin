@@ -34,7 +34,7 @@ const applicationsResponse: PaginatedVendorApplications = {
       email: "jane@example.com",
       contact_number: "0700000000",
       address: "Kampala, Uganda",
-      verification_status: "pending",
+      verification_status: "pending", is_active: false,
       created_at: "2026-10-20T10:00:00Z",
       updated_at: "2026-10-20T10:00:00Z",
       categories: [
@@ -54,7 +54,7 @@ const applicationsResponse: PaginatedVendorApplications = {
       email: "john@example.com",
       contact_number: "0711111111",
       address: "Entebbe, Uganda",
-      verification_status: "approved",
+      verification_status: "approved", is_active: false,
       created_at: "2026-10-19T10:00:00Z",
       updated_at: "2026-10-19T10:00:00Z",
       categories: [],
@@ -173,5 +173,31 @@ describe("VendorApplicationsPage", () => {
     fireEvent.change(screen.getByRole("searchbox", { name: /search vendor applications/i }), { target: { value: "no match" } });
     expect(screen.getByRole("status", { name: "No matching vendor applications" })).toHaveTextContent("Try changing the search text or selected status.");
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("displays an accessible six-column skeleton while applications are loading", () => {
+    mockGetApplications.mockReturnValue(new Promise(() => {}));
+
+    const { container } = render(<VendorApplicationsPage />);
+
+    expect(
+      screen.getByRole("status", {
+        name: "Loading vendor applications…",
+      }),
+    ).toBeInTheDocument();
+
+    const skeletonTable = container.querySelector(
+      ".vendor-applications-table",
+    );
+
+    expect(skeletonTable).toBeInTheDocument();
+    expect(skeletonTable?.querySelectorAll("thead th")).toHaveLength(6);
+    expect(skeletonTable).toHaveAttribute("aria-hidden", "true");
+
+    const skeletonRows = container.querySelectorAll(
+      ".vendor-applications-table tbody tr",
+    );
+
+    expect(skeletonRows).toHaveLength(5);
   });
 });

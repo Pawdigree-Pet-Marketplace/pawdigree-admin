@@ -1,0 +1,25 @@
+/* Shared layout for admin skeleton components */
+
+.admin-skeleton-text {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Accessible text for screen readers */
+.admin-skeleton-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Keep skeletons from creating unwanted horizontal overflow */
+.admin-skeleton-region {
+  width: 100%;
+  min-width: 0;
+}

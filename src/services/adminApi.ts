@@ -53,14 +53,31 @@ export interface AdminService extends ApiRecord {
   created_at: string;
   updated_at: string;
 }
-
+export type AdminServiceStatus = "pending" | "approved" | "rejected";
 export interface PendingServicesPage {
   count: number;
   next: string | null;
   previous: string | null;
   results: AdminService[];
 }
+export interface AdminServiceAvailability {
+  weekday: number;
+  start_time: string;
+  end_time: string;
+}
 
+export interface AdminServiceCreateInput {
+  business: string;
+  category: number;
+  name: string;
+  service_type: string;
+  description: string;
+  image?: string;
+  price: string;
+  duration: number;
+  availability_status: string;
+  availability: AdminServiceAvailability[];
+}
 export interface PendingPet extends ApiRecord {
   pet_id: number;
   vendor: number;
@@ -247,6 +264,7 @@ export interface VendorApplicationApi extends ApiRecord {
   categories?: VendorCategory[];
   documents?: VendorDocument[];
   verification_status: VendorApiStatus;
+  is_active: boolean;
   decision_reason?: string | null;
   vendor_response?: string | null;
   reviewed_at?: string | null;
@@ -356,6 +374,15 @@ export interface Paged<T> {
 export type ReportStatus = "PENDING" | "DISMISSED" | "RESOLVED";
 
 export type RawReport = Record<string, unknown>;
+
+export type PaymentStatus =
+  | "PENDING"
+  | "PAID"
+  | "FAILED"
+  | "REFUND_REQUIRED"
+  | "REFUNDED";
+
+export type RawPayment = Record<string, unknown>;
 
 
 export const adminApi = {
@@ -482,6 +509,39 @@ export const adminApi = {
     });
   },
 
+    getPayments(params: {
+    page?: number;
+    page_size?: number;
+    status?: PaymentStatus;
+    search?: string;
+  } = {}) {
+    const query = new URLSearchParams();
+
+    if (params.status) query.set("status", params.status);
+    if (params.search?.trim()) query.set("search", params.search.trim());
+
+    query.set("page", String(params.page ?? 1));
+    query.set("page_size", String(params.page_size ?? 20));
+
+    return apiRequest<unknown>(`/payments/admin/?${query.toString()}`);
+  },
+
+  getRefunds(params: { page?: number; page_size?: number } = {}) {
+    const query = new URLSearchParams();
+
+    query.set("page", String(params.page ?? 1));
+    query.set("page_size", String(params.page_size ?? 20));
+
+    return apiRequest<unknown>(`/payments/admin/refunds/?${query.toString()}`);
+  },
+
+  markPaymentRefunded(id: string) {
+    return apiRequest<unknown>(
+      `/payments/admin/refunds/${id}/mark-refunded/`,
+      { method: "POST" },
+    );
+  },
+
   async getMerchandise() {
     return unwrapList<MerchandiseProduct>(await apiRequest<unknown>("/products/"));
   },
@@ -491,6 +551,27 @@ export const adminApi = {
     
   );
 },
+createAdminService(data: AdminServiceCreateInput) {
+  return apiRequest<AdminService>("/services/admin/create/", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+},
+  getServicesPage(params: {
+    status: AdminServiceStatus;
+    page?: number;
+    page_size?: number;
+  }) {
+    const query = new URLSearchParams();
+
+    query.set("status", params.status);
+    query.set("page", String(params.page ?? 1));
+    query.set("page_size", String(params.page_size ?? 12));
+
+    return apiRequest<PendingServicesPage>(
+      `/services/admin/?${query.toString()}`
+    );
+  },
   getPendingServicesPage(page = 1) {
     return apiRequest<PendingServicesPage>(
       `/services/admin/pending/?page=${page}`
@@ -498,6 +579,7 @@ export const adminApi = {
   },
 
   approveService(id: AdminService["service_id"]) {
+    
     return apiRequest<AdminService>(`/services/admin/${id}/approve/`, {
       method: "POST",
     });
@@ -725,6 +807,13 @@ rejectMerchandise(id: MerchandiseProduct["id"], reason: string) {
     return apiRequest<VendorApplicationApi>(
       `/businesses/admin/${id}/`
     );
+  },
+
+  updateBusinessStatus(id: string, is_active: boolean) {
+    return apiRequest<VendorApplicationApi>(`/businesses/admin/${id}/status/`, {
+      method: "PATCH",
+      body: JSON.stringify({ is_active }),
+    });
   },
 
   decideVendorApplication(
