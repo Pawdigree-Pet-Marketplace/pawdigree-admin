@@ -7,6 +7,7 @@ import {
   type RawBooking,
 } from "../../services/adminApi";
 import { ApiError } from "../../services/api";
+import { confirmAction, requestReason } from "../../utils/notifications";
 import { ActionButton } from "../../components/common/ActionButton";
 import { IconActionButton } from "../../components/common/IconActionButton";
 import { AdminPageHeader } from "../../components/common/AdminPageHeader";
@@ -227,27 +228,53 @@ export function BookingsManagement() {
     setReloadKey((key) => key + 1);
   };
 
-  const changeStatus = async (booking: Booking, action: Action) => {
-    if (!window.confirm(`${action.label} booking #${booking.id}?`)) return;
-    const needsReason = action.status === "declined" || action.status === "cancelled";
-    const reason = needsReason ? window.prompt(`Reason for ${action.label.toLowerCase()} booking #${booking.id}:`)?.trim() : undefined;
-    if (needsReason && !reason) return;
-    setWorkingId(booking.id);
-    setActionError("");
-    setNotice("");
-    try {
-      await adminApi.updateBookingStatus(booking.id, action.status, reason);
-      setNotice(
-        `Booking #${booking.id} is now ${STATUS_LABELS[action.status].toLowerCase()}.`,
-      );
-      setSelected(null);
-      setReloadKey((key) => key + 1);
-    } catch (cause) {
-      setActionError(messageFor(cause));
-    } finally {
-      setWorkingId(null);
-    }
-  };
+
+const changeStatus = async (booking: Booking, action: Action) => {
+  const needsReason =
+    action.status === "declined" || action.status === "cancelled";
+
+  const confirmed = await confirmAction({
+    title: `${action.label} booking?`,
+    text: `Are you sure you want to ${action.label.toLowerCase()} booking #${booking.id}?`,
+    confirmButtonText: `Yes, ${action.label.toLowerCase()}`,
+    danger: true,
+  });
+
+  if (!confirmed) return;
+
+  let reason: string | undefined;
+
+  if (needsReason) {
+    const submittedReason = await requestReason(
+      `Reason for ${action.label.toLowerCase()} booking #${booking.id}`,
+      {
+        text: "Please provide a reason for this booking status change.",
+        placeholder: "Enter your reason...",
+        confirmButtonText: "Submit reason",
+      },
+    );
+
+    if (!submittedReason) return;
+    reason = submittedReason;
+  }
+
+  setWorkingId(booking.id);
+  setActionError("");
+  setNotice("");
+
+  try {
+    await adminApi.updateBookingStatus(booking.id, action.status, reason);
+    setNotice(
+      `Booking #${booking.id} is now ${STATUS_LABELS[action.status].toLowerCase()}.`,
+    );
+    setSelected(null);
+    setReloadKey((key) => key + 1);
+  } catch (cause) {
+    setActionError(messageFor(cause));
+  } finally {
+    setWorkingId(null);
+  }
+};
 
   const renderActions = (booking: Booking) =>
     (NEXT_ACTIONS[booking.status] ?? []).map((action) => (

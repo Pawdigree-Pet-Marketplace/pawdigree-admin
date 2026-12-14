@@ -14,6 +14,7 @@ import {
   type ManagedUser,
   type ManagedUserStatus,
 } from "../../services/adminApi";
+import { confirmAction, requestReason } from "../../utils/notifications";
 import { AdminPageHeader } from "../../components/common/AdminPageHeader";
 import { AdminTable } from "../../components/common/AdminTable";
 import { Button } from "../../components/common/Button";
@@ -152,80 +153,92 @@ export default function UserManagement() {
  useEffect(() => {
   void Promise.resolve().then(() => loadUsers());
 }, [loadUsers]);
-  const changeUserStatus = async (
-    user: ManagedUser,
-    action: "activate" | "deactivate" | "suspend"
-  ) => {
-    const userId = getUserId(user);
 
-    if (userId === undefined) {
-      setError("This user does not have a valid ID.");
-      return;
-    }
+const changeUserStatus = async (
+  user: ManagedUser,
+  action: "activate" | "deactivate" | "suspend"
+) => {
+  const userId = getUserId(user);
 
-    const name = getUserName(user);
+  if (userId === undefined) {
+    setError("This user does not have a valid ID.");
+    return;
+  }
 
-    if (action === "suspend") {
-      const reason = window.prompt(
-        `Enter the reason for suspending ${name}:`
-      );
+  const name = getUserName(user);
 
-      if (reason === null) return;
-
-      if (!reason.trim()) {
-        setError("A suspension reason is required.");
-        return;
+  if (action === "suspend") {
+    const reason = await requestReason(
+      `Reason for suspending ${name}`,
+      {
+        text: "Please provide a reason for suspending this user.",
+        placeholder: "Enter suspension reason...",
+        confirmButtonText: "Continue",
       }
+    );
 
-      if (!window.confirm(`Suspend ${name}?`)) return;
+    if (!reason) return;
 
-      try {
-        setError("");
-        setSuccess("");
-        await adminApi.suspendUser(userId, reason.trim());
-        setSuccess(`${name} has been suspended.`);
-        await loadUsers();
-      } catch (cause) {
-        setError(
-          cause instanceof Error
-            ? cause.message
-            : "Unable to suspend this user."
-        );
-      }
+    const confirmed = await confirmAction({
+      title: `Suspend ${name}?`,
+      text: "This user will lose access to the platform.",
+      confirmButtonText: "Yes, suspend user",
+      danger: true,
+    });
 
-      return;
-    }
-
-    const actionLabel =
-      action === "activate" ? "activate" : "deactivate";
-
-    if (!window.confirm(`Are you sure you want to ${actionLabel} ${name}?`)) {
-      return;
-    }
+    if (!confirmed) return;
 
     try {
       setError("");
       setSuccess("");
-
-      if (action === "activate") {
-        await adminApi.activateUser(userId);
-      } else {
-        await adminApi.deactivateUser(userId);
-      }
-
-      setSuccess(
-        `${name} has been ${action === "activate" ? "activated" : "deactivated"}.`
-      );
-
+      await adminApi.suspendUser(userId, reason);
+      setSuccess(`${name} has been suspended.`);
       await loadUsers();
     } catch (cause) {
       setError(
         cause instanceof Error
           ? cause.message
-          : `Unable to ${actionLabel} this user.`
+          : "Unable to suspend this user."
       );
     }
-  };
+
+    return;
+  }
+
+  const actionLabel = action === "activate" ? "activate" : "deactivate";
+
+  const confirmed = await confirmAction({
+    title: `${action === "activate" ? "Activate" : "Deactivate"} ${name}?`,
+    text: `Are you sure you want to ${actionLabel} ${name}?`,
+    confirmButtonText: `Yes, ${actionLabel}`,
+    danger: action === "deactivate",
+  });
+
+  if (!confirmed) return;
+
+  try {
+    setError("");
+    setSuccess("");
+
+    if (action === "activate") {
+      await adminApi.activateUser(userId);
+    } else {
+      await adminApi.deactivateUser(userId);
+    }
+
+    setSuccess(
+      `${name} has been ${action === "activate" ? "activated" : "deactivated"}.`
+    );
+
+    await loadUsers();
+  } catch (cause) {
+    setError(
+      cause instanceof Error
+        ? cause.message
+        : `Unable to ${actionLabel} this user.`
+    );
+  }
+};
 
   const updateFilter = (
     filter: "search" | "role" | "status",

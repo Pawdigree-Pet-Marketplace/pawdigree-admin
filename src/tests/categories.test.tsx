@@ -48,21 +48,52 @@ describe("CategoriesManagement", () => {
     expect(adminApi.getCategories).toHaveBeenCalledTimes(2);
   });
 
-  it("edits categories and confirms status changes", async () => {
-    const user = userEvent.setup();
-    vi.spyOn(window, "confirm").mockReturnValue(true);
-    render(<CategoriesManagement />);
-    await screen.findByText("Grooming");
-    await user.click(screen.getByRole("button", { name: "Edit Grooming" }));
-    await user.clear(screen.getByLabelText("Category name"));
-    await user.type(screen.getByLabelText("Category name"), "Pet spa");
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() => expect(adminApi.updateCategory).toHaveBeenCalledWith(1, { name: "Pet spa", description: "Baths and trims", kind: "services" }));
-    await user.click(await screen.findByRole("button", { name: "Deactivate Grooming" }));
-    await waitFor(() => expect(adminApi.deactivateCategory).toHaveBeenCalledWith(1));
-    await user.click(await screen.findByRole("button", { name: "Activate Boarding" }));
-    await waitFor(() => expect(adminApi.activateCategory).toHaveBeenCalledWith(2));
-  });
+
+it("edits categories and confirms status changes", async () => {
+  const user = userEvent.setup();
+
+  render(<CategoriesManagement />);
+
+  await screen.findByText("Grooming");
+
+  await user.click(screen.getByRole("button", { name: "Edit Grooming" }));
+  await user.clear(screen.getByLabelText("Category name"));
+  await user.type(screen.getByLabelText("Category name"), "Pet spa");
+  await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+  await waitFor(() =>
+    expect(adminApi.updateCategory).toHaveBeenCalledWith(1, {
+      name: "Pet spa",
+      description: "Baths and trims",
+      kind: "services",
+    }),
+  );
+
+  await user.click(
+    await screen.findByRole("button", { name: "Deactivate Grooming" }),
+  );
+
+  await user.click(
+    await screen.findByRole("button", { name: "Yes, deactivate" }),
+  );
+
+  await waitFor(() =>
+    expect(adminApi.deactivateCategory).toHaveBeenCalledWith(1),
+  );
+
+  await user.click(
+    await screen.findByRole("button", { name: "Activate Boarding" }),
+  );
+
+  await user.click(
+    await screen.findByRole("button", { name: "Yes, activate" }),
+  );
+
+  await waitFor(() =>
+    expect(adminApi.activateCategory).toHaveBeenCalledWith(2),
+  );
+});
+
 
   it("surfaces loading errors and an empty state", async () => {
     vi.mocked(adminApi.getCategories).mockRejectedValueOnce(new ApiError("Could not load categories", 500));

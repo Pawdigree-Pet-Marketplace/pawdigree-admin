@@ -21,6 +21,7 @@ import {
   updateAdministrator,
   type AdminAccount,
 } from "../../services/adminManagementApi";
+import { confirmAction } from "../../utils/notifications";
 import "../AdminManagement.css";
 
 export default function AdminManagement() {
@@ -152,34 +153,38 @@ export default function AdminManagement() {
     }
   }
 
-  async function handleStatusChange(admin: AdminAccount) {
-    const action = admin.is_active ? "deactivate" : "activate";
-    const confirmed = window.confirm(
-      `Are you sure you want to ${action} ${admin.first_name} ${admin.last_name}?`,
-    );
 
-    if (!confirmed) return;
+async function handleStatusChange(admin: AdminAccount) {
+  const action = admin.is_active ? "deactivate" : "activate";
 
-    setError("");
-    setMessage("");
+  const confirmed = await confirmAction({
+    title: `${action === "deactivate" ? "Deactivate" : "Activate"} administrator?`,
+    text: `Are you sure you want to ${action} ${admin.first_name} ${admin.last_name}?`,
+    confirmButtonText: `Yes, ${action}`,
+    danger: admin.is_active,
+  });
 
-    try {
-      if (admin.is_active) {
-        await deactivateAdministrator(admin.id);
-      } else {
-        await activateAdministrator(admin.id);
-      }
+  if (!confirmed) return;
 
-      setMessage(`Administrator ${action}d successfully.`);
-      await loadAdmins();
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : `Could not ${action} administrator.`,
-      );
+  setError("");
+  setMessage("");
+
+  try {
+    if (admin.is_active) {
+      await deactivateAdministrator(admin.id);
+    } else {
+      await activateAdministrator(admin.id);
     }
+
+    setMessage(`Administrator ${action}d successfully.`);
+    await loadAdmins();
+  } catch (err) {
+    setError(
+      err instanceof Error ? err.message : `Could not ${action} administrator.`,
+    );
   }
+}
+
 
   if (!isSystemAdmin) {
     return (

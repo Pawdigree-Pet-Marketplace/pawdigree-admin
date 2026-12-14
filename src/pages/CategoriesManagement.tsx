@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { Plus, Search, Pencil, Ban, X, RefreshCw, Layers } from "lucide-react";
 import { adminApi, type Category, type CategoryKind } from "../services/adminApi";
 import { ApiError } from "../services/api";
+import { confirmAction } from "../utils/notifications";
 import { AdminPageHeader } from "../components/common/AdminPageHeader";
 import { AdminTable } from "../components/common/AdminTable";
 import { Button } from "../components/common/Button";
@@ -89,23 +90,36 @@ export function CategoriesManagement() {
     }
   };
 
-  const changeActiveState = async (category: Category) => {
-    const action = category.is_active ? "Deactivate" : "Activate";
-    if (!window.confirm(`${action} “${category.name}”?`)) return;
-    setWorkingId(category.id);
-    setError("");
-    try {
-      if (category.is_active) await adminApi.deactivateCategory(category.id);
-      else await adminApi.activateCategory(category.id);
-      setLoading(true);
-      await load();
-    } catch (cause) {
-      setError(messageFor(cause));
-    } finally {
-      setWorkingId(null);
-    }
-  };
+ const changeActiveState = async (category: Category) => {
+  const action = category.is_active ? "Deactivate" : "Activate";
+  const confirmed = await confirmAction({
+    title: `${action} category?`,
+    text: `Are you sure you want to ${action.toLowerCase()} "${category.name}"?`,
+    confirmButtonText: `Yes, ${action.toLowerCase()}`,
+    cancelButtonText: "Cancel",
+    danger: category.is_active,
+  });
 
+  if (!confirmed) return;
+
+  setWorkingId(category.id);
+  setError("");
+
+  try {
+    if (category.is_active) {
+      await adminApi.deactivateCategory(category.id);
+    } else {
+      await adminApi.activateCategory(category.id);
+    }
+
+    setLoading(true);
+    await load();
+  } catch (cause) {
+    setError(messageFor(cause));
+  } finally {
+    setWorkingId(null);
+  }
+};
   const visible = useMemo(() => categories.filter((category) => {
     const matchesSearch = `${category.name} ${category.description || ""}`.toLowerCase().includes(query.trim().toLowerCase());
     return matchesSearch && (kindFilter === "all" || category.kind === kindFilter);
