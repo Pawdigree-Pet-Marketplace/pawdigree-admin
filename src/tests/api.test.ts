@@ -247,7 +247,7 @@ const [url, init] = vi.mocked(fetch).mock.calls[0];
     await requestAdminPasswordReset("admin@example.test");
     await confirmAdminPasswordReset("encoded-uid", "reset-token", "NewPassword123!");
     localStorage.setItem("access", "admin-token");
-    await changeAdminPassword("CurrentPassword123!", "NewPassword123!");
+    await changeAdminPassword("CurrentPassword123!", "NewPassword123!", "NewPassword123!");
 
     const calls = vi.mocked(fetch).mock.calls;
     expect(calls.map(([url]) => new URL(String(url)).pathname)).toEqual([
@@ -259,7 +259,11 @@ const [url, init] = vi.mocked(fetch).mock.calls[0];
     expect(JSON.parse(String(calls[0][1]?.body))).toEqual({ token: "invite-token", new_password: "NewPassword123!" });
     expect(JSON.parse(String(calls[1][1]?.body))).toEqual({ email: "admin@example.test" });
     expect(JSON.parse(String(calls[2][1]?.body))).toEqual({ uid: "encoded-uid", token: "reset-token", new_password: "NewPassword123!" });
-    expect(JSON.parse(String(calls[3][1]?.body))).toEqual({ current_password: "CurrentPassword123!", new_password: "NewPassword123!" });
+    expect(JSON.parse(String(calls[3][1]?.body))).toEqual({
+      current_password: "CurrentPassword123!",
+      new_password: "NewPassword123!",
+      confirm_password: "NewPassword123!",
+    });
     expect(new Headers(calls[0][1]?.headers).has("Authorization")).toBe(false);
     expect(new Headers(calls[1][1]?.headers).has("Authorization")).toBe(false);
     expect(new Headers(calls[2][1]?.headers).has("Authorization")).toBe(false);

@@ -121,8 +121,20 @@ describe("admin password management pages", () => {
     await fillPasswordPair(user);
     await user.click(screen.getByRole("button", { name: "Change password" }));
     expect(await screen.findByText("Admin sign in")).toBeInTheDocument();
-    expect(changeAdminPassword).toHaveBeenCalledWith("CurrentPassword123!", "NewPassword123!");
+    expect(changeAdminPassword).toHaveBeenCalledWith("CurrentPassword123!", "NewPassword123!", "NewPassword123!");
     expect(clearStoredAdminCredentials).toHaveBeenCalledOnce();
+  });
+
+  it("rejects mismatched new passwords before making the API request", async () => {
+    const user = userEvent.setup();
+    renderRoute("/admin/settings/security", <ChangeAdminPasswordPage />);
+    await user.type(screen.getByLabelText("Current password"), "CurrentPassword123!");
+    await user.type(screen.getByLabelText("New password"), "NewPassword123!");
+    await user.type(screen.getByLabelText("Confirm new password"), "DifferentPassword123!");
+    await user.click(screen.getByRole("button", { name: "Change password" }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("The new passwords do not match.");
+    expect(changeAdminPassword).not.toHaveBeenCalled();
   });
 
   it("surfaces invalid or expired reset token errors", async () => {
