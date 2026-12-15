@@ -33,6 +33,7 @@ import { AdoptionApplicationsPage } from "./pages/AdoptionApplicationsPage";
 import { AdminNotificationsPage } from "./pages/AdminNotificationsPage";
 import { AdminProfilePage } from "./pages/AdminProfilePage";
 import { VendorDirectoryPage } from "./pages/VendorDirectoryPage";
+import { AdminWalletPage } from "./pages/admin/AdminWalletPage";
 import { MerchandiseManagementPage } from "./pages/MerchandiseManagementPage";
 import { ServiceManagementPage } from "./pages/ServiceManagementPage";
 import {
@@ -96,6 +97,7 @@ const PAGE_INFO: Record<string, { title: string }> = {
     title: "Reviews & Reports",
   },
   "/admin/payments": { title: "Payments & Transactions" },
+  "/admin/wallet": { title: "Admin Wallet" },
   "/admin/listings/services": { title: "Services" },
   "/admin/adoptions": { title: "Adoption Applications" },
   "/admin/notifications": { title: "Notifications" },
@@ -245,6 +247,7 @@ function Layout() {
           <Route path="/admin/reports" element={<ReportsPage />} />
           <Route path="/admin/reviews" element={<ReviewsManagement />} />
           <Route path="/admin/payments" element={<PaymentsManagement />} />
+          <Route path="/admin/wallet" element={<AdminWalletPage />} />
           <Route path="/admin/profile" element={<AdminProfilePage />} />
           <Route
             path="/admin/settings/security"
