@@ -61,7 +61,7 @@ describe("VendorDirectoryPage", () => {
     for (const heading of ["Business", "Vendor", "Contact", "Business type", "Location", "Approved", "Status", "Action"]) {
       expect(within(table).getByRole("columnheader", { name: heading })).toBeInTheDocument();
     }
-    expect(within(table).getByText(vendor.description)).toBeInTheDocument();
+    expect(await within(table).findByText(vendor.description)).toBeInTheDocument();
     expect(Array.from(table.querySelectorAll("tbody td[data-label]"), (cell) => cell.getAttribute("data-label")))
       .toEqual(["Business", "Vendor", "Contact", "Business type", "Location", "Approved", "Status", "Action"]);
   });
