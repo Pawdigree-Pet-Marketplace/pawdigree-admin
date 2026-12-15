@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { VendorDirectoryPage } from "../pages/VendorDirectoryPage";
 import { adminApi } from "../services/adminApi";
+import { ApiError } from "../services/api";
 import {
   confirmAction,
   showError,
@@ -53,7 +54,8 @@ describe("VendorDirectoryPage", () => {
   it("fits vendor columns without horizontal scrolling and preserves all details", async () => {
     render(<VendorDirectoryPage />);
 
-    const table = await screen.findByRole("table");
+    expect(await screen.findByText(vendor.name)).toBeInTheDocument();
+    const table = screen.getByRole("table");
     const wrapper = table.parentElement;
     expect(wrapper).toHaveClass("vendor-directory-table-scroll");
     expect(table).toHaveClass("vendor-directory-table");
@@ -64,6 +66,50 @@ describe("VendorDirectoryPage", () => {
     expect(await within(table).findByText(vendor.description)).toBeInTheDocument();
     expect(Array.from(table.querySelectorAll("tbody td[data-label]"), (cell) => cell.getAttribute("data-label")))
       .toEqual(["Business", "Vendor", "Contact", "Business type", "Location", "Approved", "Status", "Action"]);
+  });
+
+  it("shows a responsive eight-column skeleton while the directory loads", () => {
+    vi.mocked(adminApi.getVendorApplications).mockReturnValue(new Promise(() => {}));
+    const { container } = render(<VendorDirectoryPage />);
+
+    expect(screen.getByRole("status", { name: "Loading approved vendors…" })).toBeInTheDocument();
+    const table = container.querySelector("table[aria-hidden='true']");
+    expect(table?.querySelectorAll("thead th")).toHaveLength(8);
+    expect(table?.querySelectorAll("tbody tr")).toHaveLength(5);
+    const columnLabels = ["Business", "Vendor", "Contact", "Business type", "Location", "Approved", "Status", "Action"];
+    expect(Array.from(table?.querySelectorAll("tbody td") ?? [], (cell) => cell.getAttribute("data-label")))
+      .toEqual(Array.from({ length: 5 }, () => columnLabels).flat());
+  });
+
+  it("shows an empty state only for a successful empty response", async () => {
+    vi.mocked(adminApi.getVendorApplications).mockResolvedValueOnce({
+      count: 0,
+      next: null,
+      previous: null,
+      results: [],
+    });
+    render(<VendorDirectoryPage />);
+
+    expect(await screen.findByText("No approved vendors found")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("shows a request error without an empty state and retries from the page header", async () => {
+    const user = userEvent.setup();
+    vi.mocked(adminApi.getVendorApplications)
+      .mockRejectedValueOnce(new ApiError("Vendor directory unavailable", 500))
+      .mockResolvedValueOnce({
+        count: 1,
+        next: null,
+        previous: null,
+        results: [vendor],
+      });
+    render(<VendorDirectoryPage />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Vendor directory unavailable");
+    expect(screen.queryByText("No approved vendors found")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /refresh/i }));
+    expect(await screen.findByText(vendor.name)).toBeInTheDocument();
   });
 
   it("deactivates an active business after confirmation", async () => {

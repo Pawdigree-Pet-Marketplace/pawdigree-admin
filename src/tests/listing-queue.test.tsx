@@ -25,7 +25,7 @@ describe("ListingApprovalQueue", () => {
   it("loads from the paginated API, searches, and approves using the backend pet_id", async () => {
     const user = userEvent.setup();
     render(<ListingApprovalQueue />);
-    expect(screen.getByText("Loading pending listings…")).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Loading pending listings…" })).toBeInTheDocument();
     expect(await screen.findByText("Milo")).toBeInTheDocument();
     await user.type(screen.getByRole("textbox", { name: "Search pending listings" }), "luna");
     expect(screen.getByText("Luna")).toBeInTheDocument();
@@ -56,13 +56,40 @@ describe("ListingApprovalQueue", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("Milo was rejected");
   });
 
-  it("shows API errors, including 404, and the clear-queue empty state", async () => {
+  it("shows a five-column table skeleton while loading", () => {
+    vi.mocked(adminApi.getPendingPetPage).mockReturnValue(new Promise(() => {}));
+    const { container } = render(<ListingApprovalQueue />);
+
+    expect(screen.getByRole("status", { name: "Loading pending listings…" })).toBeInTheDocument();
+    const table = container.querySelector("table[aria-hidden='true']");
+    expect(table?.querySelectorAll("thead th")).toHaveLength(5);
+    expect(table?.querySelectorAll("tbody tr")).toHaveLength(6);
+  });
+
+  it("does not show the clear-queue empty state after a failed request and can retry", async () => {
+    const user = userEvent.setup();
     vi.mocked(adminApi.getPendingPetPage).mockRejectedValueOnce(new ApiError("Listing endpoint not found", 404));
     const { unmount } = render(<ListingApprovalQueue />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Listing endpoint not found");
+    expect(screen.queryByText("Queue is clear")).not.toBeInTheDocument();
     unmount();
-    vi.mocked(adminApi.getPendingPetPage).mockResolvedValueOnce({ count: 0, next: null, previous: null, results: [] });
+
+    vi.mocked(adminApi.getPendingPetPage).mockRejectedValueOnce(new ApiError("Temporary failure", 503));
+    render(<ListingApprovalQueue />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Temporary failure");
+    await user.click(screen.getByRole("button", { name: /refresh/i }));
+    expect(await screen.findByText("Milo")).toBeInTheDocument();
+  });
+
+  it("shows the clear-queue empty state for a successful empty response", async () => {
+    vi.mocked(adminApi.getPendingPetPage).mockResolvedValueOnce({
+      count: 0,
+      next: null,
+      previous: null,
+      results: [],
+    });
     render(<ListingApprovalQueue />);
     expect(await screen.findByText("Queue is clear")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

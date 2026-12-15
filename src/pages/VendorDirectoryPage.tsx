@@ -2,9 +2,21 @@ import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, RefreshCw, Store } from "lucide-react";
 import { adminApi, type PaginatedVendorApplications } from "../services/adminApi";
 import { ApiError } from "../services/api";
+import { SkeletonBlock, SkeletonRegion } from "../components/common/skeletons";
 import { confirmAction, showError, showSuccess } from "../utils/notifications";
 import "./auth/AdminManagement.css";
 import "./VendorDirectoryPage.css";
+
+const vendorColumns = [
+  "Business",
+  "Vendor",
+  "Contact",
+  "Business type",
+  "Location",
+  "Approved",
+  "Status",
+  "Action",
+] as const;
 
 export function VendorDirectoryPage() {
   const [data, setData] = useState<PaginatedVendorApplications | null>(null);
@@ -125,36 +137,70 @@ export function VendorDirectoryPage() {
         <div className="admin-table-heading">
           <div>
             <h2>Approved vendors</h2>
-            <p>{data?.count ?? 0} businesses</p>
+            <p>
+              {loading ? (
+                <SkeletonBlock width={92} height={12} />
+              ) : error ? (
+                "— businesses"
+              ) : (
+                `${data?.count ?? 0} businesses`
+              )}
+            </p>
           </div>
         </div>
 
         <div className="admin-management-table-wrapper vendor-directory-table-scroll">
-          <table className="admin-management-table vendor-directory-table">
-            <colgroup>
-              <col /><col /><col /><col /><col /><col /><col /><col />
-            </colgroup>
-            <thead className="vendor-directory-table__head">
-              <tr>
-                <th>Business</th>
-                <th>Vendor</th>
-                <th>Contact</th>
-                <th>Business type</th>
-                <th>Location</th>
-                <th>Approved</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={8} className="admin-empty-cell vendor-directory-state-cell">
-                    Loading vendors
-
-                  </td>
-                </tr>
-              ) : !data?.results.length ? (
+          {loading ? (
+            <SkeletonRegion
+              label="Loading approved vendors…"
+              className="admin-skeleton-region"
+            >
+              <table
+                className="admin-management-table vendor-directory-table"
+                aria-hidden="true"
+              >
+                <colgroup>
+                  <col /><col /><col /><col /><col /><col /><col /><col />
+                </colgroup>
+                <thead className="vendor-directory-table__head">
+                  <tr>{vendorColumns.map((column) => <th key={column}>{column}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {Array.from({ length: 5 }, (_, index) => (
+                    <tr key={index}>
+                      <td data-label="Business">
+                        <div className="vendor-directory-cell-content">
+                          <SkeletonBlock width="75%" height={14} />
+                          <SkeletonBlock width="90%" height={11} />
+                        </div>
+                      </td>
+                      <td data-label="Vendor">
+                        <div className="vendor-directory-cell-content">
+                          <SkeletonBlock width="70%" height={14} />
+                          <SkeletonBlock width="85%" height={11} />
+                        </div>
+                      </td>
+                      <td data-label="Contact"><SkeletonBlock width="85%" height={13} /></td>
+                      <td data-label="Business type"><SkeletonBlock width="75%" height={13} /></td>
+                      <td data-label="Location"><SkeletonBlock width="90%" height={13} /></td>
+                      <td data-label="Approved"><SkeletonBlock width={70} height={13} /></td>
+                      <td data-label="Status"><SkeletonBlock width={64} height={24} borderRadius="var(--radius-pill)" /></td>
+                      <td data-label="Action"><SkeletonBlock width={82} height={32} borderRadius={8} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </SkeletonRegion>
+          ) : error ? null : (
+            <table className="admin-management-table vendor-directory-table">
+              <colgroup>
+                <col /><col /><col /><col /><col /><col /><col /><col />
+              </colgroup>
+              <thead className="vendor-directory-table__head">
+                <tr>{vendorColumns.map((column) => <th key={column}>{column}</th>)}</tr>
+              </thead>
+              <tbody>
+                {!data?.results.length ? (
                 <tr>
                   <td colSpan={8} className="admin-empty-cell vendor-directory-state-cell">
                     <div className="admin-empty-state">
@@ -163,7 +209,7 @@ export function VendorDirectoryPage() {
                     </div>
                   </td>
                 </tr>
-              ) : (
+                ) : (
                 data.results.map((vendor) => {
                   const expanded = expandedDescriptions.has(vendor.id);
                   const hasLongDescription = (vendor.description?.length ?? 0) > 100;
@@ -251,9 +297,10 @@ export function VendorDirectoryPage() {
                     </tr>
                   );
                 })
-              )}
-            </tbody>
-          </table>
+                )}
+              </tbody>
+            </table>
+          )}
         </div>
 
         <div className="admin-table-footer admin-directory-footer">

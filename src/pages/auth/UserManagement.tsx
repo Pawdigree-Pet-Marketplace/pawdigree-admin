@@ -14,6 +14,13 @@ import {
   type ManagedUserStatus,
 } from "../../services/adminApi";
 import { confirmAction, requestReason } from "../../utils/notifications";
+import { AdminTable } from "../../components/common/AdminTable";
+import { EmptyState } from "../../components/common/EmptyState";
+import {
+  SkeletonBlock,
+  SkeletonRegion,
+  TableSkeleton,
+} from "../../components/common/skeletons";
 import "./UserManagement.css";
 
 type UserListResponse = {
@@ -108,11 +115,13 @@ export default function UserManagement() {
   const [total, setTotal] = useState(0);
   const [hasNext, setHasNext] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     setError("");
 
     try {
@@ -129,7 +138,9 @@ export default function UserManagement() {
       setUsers(normalized.users);
       setTotal(normalized.count);
       setHasNext(normalized.hasNext);
+      setLoadError(false);
     } catch (cause) {
+      setLoadError(true);
       setError(
         cause instanceof Error
           ? cause.message
@@ -269,7 +280,15 @@ export default function UserManagement() {
         </div>
         <div>
           <span>Users on this page</span>
-          <strong>{loading ? "—" : users.length}</strong>
+          <strong>
+            {loading ? (
+              <SkeletonBlock width={36} height={24} />
+            ) : loadError ? (
+              "—"
+            ) : (
+              users.length
+            )}
+          </strong>
         </div>
 
         <div className="user-management-summary-icon">
@@ -277,12 +296,23 @@ export default function UserManagement() {
         </div>
         <div>
           <span>Total matching users</span>
-          <strong>{loading ? "—" : total}</strong>
+          <strong>
+            {loading ? (
+              <SkeletonBlock width={36} height={24} />
+            ) : loadError ? (
+              "—"
+            ) : (
+              total
+            )}
+          </strong>
         </div>
       </section>
 
       {error && (
-        <div className="user-management-alert user-management-error">
+        <div
+          className="user-management-alert user-management-error"
+          role="alert"
+        >
           <AlertTriangle size={18} />
           {error}
         </div>
@@ -336,8 +366,11 @@ export default function UserManagement() {
           </select>
         </div>
 
-        <div className="user-management-table-wrap">
-          <table className="user-management-table">
+        {loading ? (
+          <SkeletonRegion label="Loading users…" className="admin-skeleton-region">
+            <TableSkeleton columns={5} rows={6} minWidth={900} />
+          </SkeletonRegion>
+        ) : loadError ? null : users.length === 0 ? <EmptyState title="No users found" message="Try changing your search or filters." /> : <AdminTable label="Managed users" minWidth={900} className="user-management-table">
             <thead>
   <tr>
     <th>User</th>
@@ -445,8 +478,7 @@ export default function UserManagement() {
                 })
               )}
             </tbody>
-          </table>
-        </div>
+          </AdminTable>}
 
         <footer className="user-management-pagination">
           <span>
