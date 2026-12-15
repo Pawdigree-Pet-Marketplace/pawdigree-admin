@@ -4,11 +4,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { adminApi, type Category } from "../services/adminApi";
 import { ApiError } from "../services/api";
 import { CategoriesManagement } from "../pages/CategoriesManagement";
+import { confirmAction } from "../utils/notifications";
 
 vi.mock("../services/adminApi", () => ({ adminApi: {
   getCategories: vi.fn(), createCategory: vi.fn(), updateCategory: vi.fn(),
   deactivateCategory: vi.fn(), activateCategory: vi.fn(),
 } }));
+
+vi.mock("../utils/notifications", () => ({
+  confirmAction: vi.fn(),
+}));
 
 const categories: Category[] = [
   { id: 1, name: "Grooming", description: "Baths and trims", kind: "services", is_active: true },
@@ -17,6 +22,7 @@ const categories: Category[] = [
 
 describe("CategoriesManagement", () => {
   beforeEach(() => {
+    vi.mocked(confirmAction).mockReset().mockResolvedValue(true);
     vi.mocked(adminApi.getCategories).mockResolvedValue([...categories]);
     vi.mocked(adminApi.createCategory).mockResolvedValue({ ...categories[0], id: 3 });
     vi.mocked(adminApi.updateCategory).mockResolvedValue(categories[0]);
@@ -92,8 +98,14 @@ it("edits categories and confirms status changes", async () => {
     await screen.findByRole("button", { name: "Deactivate Grooming" }),
   );
 
-  await user.click(
-    await screen.findByRole("button", { name: "Yes, deactivate" }),
+  expect(confirmAction).toHaveBeenCalledWith(
+    expect.objectContaining({
+      title: "Deactivate category?",
+      text: 'Are you sure you want to deactivate "Grooming"?',
+      confirmButtonText: "Yes, deactivate",
+      cancelButtonText: "Cancel",
+      danger: true,
+    }),
   );
 
   await waitFor(() =>
@@ -104,8 +116,15 @@ it("edits categories and confirms status changes", async () => {
     await screen.findByRole("button", { name: "Activate Boarding" }),
   );
 
-  await user.click(
-    await screen.findByRole("button", { name: "Yes, activate" }),
+  expect(confirmAction).toHaveBeenNthCalledWith(
+    2,
+    expect.objectContaining({
+      title: "Activate category?",
+      text: 'Are you sure you want to activate "Boarding"?',
+      confirmButtonText: "Yes, activate",
+      cancelButtonText: "Cancel",
+      danger: false,
+    }),
   );
 
   await waitFor(() =>
