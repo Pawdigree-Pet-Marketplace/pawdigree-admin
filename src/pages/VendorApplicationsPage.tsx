@@ -7,11 +7,12 @@ import {
   type VendorDocument,
 } from "../services/adminApi";
 import { confirmAction } from "../utils/notifications";
-import { ApiError } from "../services/api";
+import { ApiError, apiDownload } from "../services/api";
 import { ActionButton } from "../components/common/ActionButton";
 import { AdminPageHeader } from "../components/common/AdminPageHeader";
 import { AdminTable } from "../components/common/AdminTable";
 import { Button } from "../components/common/Button";
+import { VendorDocumentPreview } from "../components/admin/VendorDocumentPreview";
 import { EmptyState } from "../components/common/EmptyState";
 import { ErrorState } from "../components/common/ErrorState";
 import { SkeletonBlock, SkeletonRegion } from "../components/common/skeletons";
@@ -31,6 +32,7 @@ import {
   Mail,
   AlertTriangle,
   LoaderCircle,
+  Download,
 } from "lucide-react";
 import "./VendorApplicationsPage.css";
 
@@ -46,6 +48,48 @@ type BusinessType =
   | "Product Seller"
   | "Service Provider"
   | "Pet Sale / Adoption";
+
+const documentTypeLabels: Record<string, string> = {
+  REGISTRATION: "Business Trading Licence",
+  TAX: "Tax Records",
+  OTHER: "Other",
+  PROFESSIONAL_CERTIFICATE: "Professional Certificate",
+  SUPPORTING_DOCUMENT: "Supporting Document",
+};
+
+function formatDocumentType(value: string): string {
+  return (
+    documentTypeLabels[value] ??
+    value
+      .replace(/_/g, " ")
+      .toLowerCase()
+      .replace(/\b\w/g, (character) => character.toUpperCase())
+  );
+}
+
+function formatDocumentStatus(value: string): string {
+  return value
+    .replace(/_/g, " ")
+    .toLowerCase()
+    .replace(/\b\w/g, (character) => character.toUpperCase());
+}
+
+function formatFileSize(sizeBytes: number | null): string {
+  if (sizeBytes === null || !Number.isFinite(sizeBytes) || sizeBytes < 0) {
+    return "Size unavailable";
+  }
+  if (sizeBytes < 1024) return `${sizeBytes} B`;
+
+  const units = ["KiB", "MiB", "GiB"];
+  let size = sizeBytes;
+  let unitIndex = -1;
+  do {
+    size /= 1024;
+    unitIndex += 1;
+  } while (size >= 1024 && unitIndex < units.length - 1);
+
+  return `${size.toFixed(1)} ${units[unitIndex]}`;
+}
 
 type VendorApplication = {
   id: string;
@@ -206,6 +250,12 @@ export function VendorApplicationsPage() {
   const [feedback, setFeedback] = useState("");
   const [loading, setLoading] = useState(true);
   const [submittingDecision, setSubmittingDecision] = useState(false);
+  const [previewDocumentId, setPreviewDocumentId] = useState<string | null>(null);
+  const [downloadingDocumentId, setDownloadingDocumentId] = useState<string | null>(null);
+  const [documentDownloadError, setDocumentDownloadError] = useState<{
+    documentId: string;
+    message: string;
+  } | null>(null);
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
   const [totalVendors, setTotalVendors] = useState(0);
@@ -325,6 +375,8 @@ export function VendorApplicationsPage() {
     setSelectedId(application.id);
     setReviewMessage(application.reviewMessage);
     setFeedback("");
+    setPreviewDocumentId(null);
+    setDocumentDownloadError(null);
   }
 
   function closeReview() {
@@ -333,6 +385,8 @@ export function VendorApplicationsPage() {
     setSelectedId(null);
     setReviewMessage("");
     setFeedback("");
+    setPreviewDocumentId(null);
+    setDocumentDownloadError(null);
   }
 
   async function submitDecision(
@@ -379,6 +433,8 @@ export function VendorApplicationsPage() {
 
       setSelectedId(null);
       setReviewMessage("");
+      setPreviewDocumentId(null);
+      setDocumentDownloadError(null);
       setFeedback(
         `${businessName} was successfully updated to "${successStatus}".`,
       );
@@ -409,6 +465,27 @@ export function VendorApplicationsPage() {
 
   function reapproveVendor() {
     void submitDecision("reapprove", "Approved");
+  }
+
+  async function downloadDocument(document: VendorDocument) {
+    if (downloadingDocumentId !== null) return;
+
+    setDownloadingDocumentId(document.document_id);
+    setDocumentDownloadError(null);
+
+    try {
+      await apiDownload(document.download_url, document.original_filename);
+    } catch (downloadError) {
+      setDocumentDownloadError({
+        documentId: document.document_id,
+        message:
+          downloadError instanceof Error
+            ? downloadError.message
+            : "Unable to download this document. Please try again.",
+      });
+    } finally {
+      setDownloadingDocumentId(null);
+    }
   }
 
   function getStatusTone(status: VendorStatus) {
@@ -798,26 +875,84 @@ export function VendorApplicationsPage() {
                 {selectedApplication.documents.length > 0 ? (
                   selectedApplication.documents.map((document) => (
                     <div
-                      className="vendor-document-item"
+                      className={`vendor-document-item${document.review_status === "SUPERSEDED" ? " vendor-document-item--superseded" : ""}`}
                       key={document.document_id}
                     >
                       <FileText size={19} />
 
-                      <div className="vendor-document-info">
-                        <strong>
-                          {document.document_type.replace(/_/g, " ")}
-                        </strong>
-
-                        <span>
-                          Status: {document.review_status.replace(/_/g, " ")}
-                        </span>
-
-                        <span>Version: {document.version}</span>
-
-                        {document.correction_reason && (
-                          <span>
-                            Correction note: {document.correction_reason}
+                      <div className="vendor-document-content">
+                        <div className="vendor-document-info">
+                          <strong>{formatDocumentType(document.document_type)}</strong>
+                          <span className="vendor-document-filename">
+                            {document.original_filename}
                           </span>
+                          <span>
+                            {formatFileSize(document.size_bytes)} · Version {document.version}
+                          </span>
+                          <span className="vendor-document-status">
+                            Status: {formatDocumentStatus(document.review_status)}
+                          </span>
+                          {document.review_status === "SUPERSEDED" && (
+                            <span className="vendor-document-version-note">
+                              Superseded version
+                            </span>
+                          )}
+                        {document.correction_reason && (
+                            <span>
+                              Correction note: {document.correction_reason}
+                            </span>
+                        )}
+                        </div>
+
+                        <div className="vendor-document-actions">
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            className="vendor-document-action"
+                            aria-label={
+                              previewDocumentId === document.document_id
+                                ? `Close preview for ${document.original_filename}`
+                                : `Preview ${document.original_filename}`
+                            }
+                            aria-expanded={previewDocumentId === document.document_id}
+                            onClick={() =>
+                              setPreviewDocumentId((current) =>
+                                current === document.document_id
+                                  ? null
+                                  : document.document_id,
+                              )
+                            }
+                          >
+                            <Eye size={16} aria-hidden="true" />
+                            {previewDocumentId === document.document_id
+                              ? "Close preview"
+                              : "Preview"}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            className="vendor-document-action"
+                            aria-label={`Download ${document.original_filename}`}
+                            disabled={
+                              downloadingDocumentId !== null &&
+                              downloadingDocumentId !== document.document_id
+                            }
+                            loading={downloadingDocumentId === document.document_id}
+                            onClick={() => void downloadDocument(document)}
+                          >
+                            <Download size={16} aria-hidden="true" />
+                            Download
+                          </Button>
+                        </div>
+
+                        {documentDownloadError?.documentId === document.document_id && (
+                          <p className="vendor-document-download-error" role="alert">
+                            {documentDownloadError.message}
+                          </p>
+                        )}
+
+                        {previewDocumentId === document.document_id && (
+                          <VendorDocumentPreview document={document} />
                         )}
                       </div>
                     </div>

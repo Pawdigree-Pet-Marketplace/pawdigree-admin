@@ -239,15 +239,26 @@ export interface VendorCategory extends ApiRecord {
   can_sell: boolean;
 }
 
+export type VendorDocumentReviewStatus =
+  | "PENDING"
+  | "APPROVED"
+  | "CHANGES_REQUESTED"
+  | "SUPERSEDED";
+
 export interface VendorDocument extends ApiRecord {
   document_id: string;
   document_type: string;
-  review_status: string;
-  correction_reason?: string | null;
+  original_filename: string;
+  content_type: string;
+  size_bytes: number | null;
+  review_status: VendorDocumentReviewStatus;
+  correction_reason: string;
   version: number;
-  reviewed_at?: string | null;
+  reviewed_at: string | null;
   created_at: string;
   download_url: string;
+  preview_url: string;
+  can_replace: boolean;
 }
 
 export interface VendorApplicationApi extends ApiRecord {

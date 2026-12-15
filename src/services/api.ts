@@ -90,7 +90,10 @@ async function fetchApiResponse(path: string, options: RequestInit, token: strin
   if (options.body && !(options.body instanceof FormData)) headers.set("Content-Type", "application/json");
   if (token) headers.set("Authorization", `Bearer ${token}`);
   else headers.delete("Authorization");
-  const endpointPath = path.startsWith("/") ? path : `/${path}`;
+  const apiRelativePath = path.replace(/^\/?api(?=\/|$)/i, "");
+  const endpointPath = apiRelativePath.startsWith("/")
+    ? apiRelativePath
+    : `/${apiRelativePath}`;
 
   try {
     return await fetch(`${API_BASE_URL}/api${endpointPath}`, { ...options, headers });
@@ -110,6 +113,29 @@ async function throwApiError(response: Response): Promise<never> {
     }
   } catch { /* Keep the status-based message when the response is not JSON. */ }
   throw new ApiError(message, response.status);
+}
+
+async function fetchAuthenticatedResponse(
+  path: string,
+  options: RequestInit = {},
+): Promise<Response> {
+  let token = getAccessToken();
+
+  if (!token) token = await refreshAccessToken() ?? "";
+
+  let response = await fetchApiResponse(path, options, token);
+
+  if (response.status === 401 && token) {
+    const refreshedToken = await refreshAccessToken();
+
+    if (refreshedToken && refreshedToken !== token) {
+      token = refreshedToken;
+      response = await fetchApiResponse(path, options, token);
+    }
+  }
+
+  if (!response.ok) await throwApiError(response);
+  return response;
 }
 
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
@@ -134,6 +160,17 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   return response.json() as Promise<T>;
 }
 
+export async function apiFetchBlob(
+  path: string,
+  options: Pick<RequestInit, "signal"> = {},
+): Promise<Blob> {
+  const response = await fetchAuthenticatedResponse(path, {
+    method: "GET",
+    signal: options.signal,
+  });
+  return response.blob();
+}
+
 export function unwrapList<T>(payload: unknown): T[] {
   if (Array.isArray(payload)) return payload as T[];
   if (payload && typeof payload === "object") {
@@ -146,23 +183,7 @@ export async function apiDownload(
   path: string,
   fallbackFilename: string,
 ): Promise<void> {
-  let token = getAccessToken();
-
-  if (!token) token = await refreshAccessToken() ?? "";
-
-  let response = await fetchApiResponse(path, { method: "GET" }, token);
-
-  // If the access token expires, refresh and retry once.
-  if (response.status === 401 && token) {
-    const refreshedToken = await refreshAccessToken();
-
-    if (refreshedToken && refreshedToken !== token) {
-      token = refreshedToken;
-      response = await fetchApiResponse(path, { method: "GET" }, token);
-    }
-  }
-
-  if (!response.ok) await throwApiError(response);
+  const response = await fetchAuthenticatedResponse(path, { method: "GET" });
 
   const blob = await response.blob();
 
