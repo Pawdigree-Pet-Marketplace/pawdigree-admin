@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from "react";
 import {
   Search,
@@ -65,7 +64,6 @@ function getUserStatus(user: ManagedUser): ManagedUserStatus {
     return "deactivated";
   }
   if (value === "active") return "active";
-
   if (user.is_active === false) return "deactivated";
 
   return "active";
@@ -158,40 +156,68 @@ export default function UserManagement() {
     }
   }, [search, role, status, page]);
 
- useEffect(() => {
-  void Promise.resolve().then(() => loadUsers());
-}, [loadUsers]);
+  useEffect(() => {
+    void Promise.resolve().then(() => loadUsers());
+  }, [loadUsers]);
 
-const changeUserStatus = async (
-  user: ManagedUser,
-  action: "activate" | "deactivate" | "suspend"
-) => {
-  const userId = getUserId(user);
+  const changeUserStatus = async (
+    user: ManagedUser,
+    action: "activate" | "deactivate" | "suspend"
+  ) => {
+    const userId = getUserId(user);
 
-  if (userId === undefined) {
-    setError("This user does not have a valid ID.");
-    return;
-  }
+    if (userId === undefined) {
+      setError("This user does not have a valid ID.");
+      return;
+    }
 
-  const name = getUserName(user);
+    const name = getUserName(user);
 
-  if (action === "suspend") {
-    const reason = await requestReason(
-      `Reason for suspending ${name}`,
-      {
-        text: "Please provide a reason for suspending this user.",
-        placeholder: "Enter suspension reason...",
-        confirmButtonText: "Continue",
+    if (action === "suspend") {
+      const reason = await requestReason(
+        `Reason for suspending ${name}`,
+        {
+          text: "Please provide a reason for suspending this user.",
+          placeholder: "Enter suspension reason...",
+          confirmButtonText: "Continue",
+        }
+      );
+
+      if (!reason) return;
+
+      const confirmed = await confirmAction({
+        title: `Suspend ${name}?`,
+        text: "This user will lose access to the platform.",
+        confirmButtonText: "Yes, suspend user",
+        danger: true,
+      });
+
+      if (!confirmed) return;
+
+      try {
+        setError("");
+        setSuccess("");
+        await adminApi.suspendUser(userId, reason);
+        setSuccess(`${name} has been suspended.`);
+        await loadUsers();
+      } catch (cause) {
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : "Unable to suspend this user."
+        );
       }
-    );
 
-    if (!reason) return;
+      return;
+    }
+
+    const actionLabel = action === "activate" ? "activate" : "deactivate";
 
     const confirmed = await confirmAction({
-      title: `Suspend ${name}?`,
-      text: "This user will lose access to the platform.",
-      confirmButtonText: "Yes, suspend user",
-      danger: true,
+      title: `${action === "activate" ? "Activate" : "Deactivate"} ${name}?`,
+      text: `Are you sure you want to ${actionLabel} ${name}?`,
+      confirmButtonText: `Yes, ${actionLabel}`,
+      danger: action === "deactivate",
     });
 
     if (!confirmed) return;
@@ -199,54 +225,26 @@ const changeUserStatus = async (
     try {
       setError("");
       setSuccess("");
-      await adminApi.suspendUser(userId, reason);
-      setSuccess(`${name} has been suspended.`);
+
+      if (action === "activate") {
+        await adminApi.activateUser(userId);
+      } else {
+        await adminApi.deactivateUser(userId);
+      }
+
+      setSuccess(
+        `${name} has been ${action === "activate" ? "activated" : "deactivated"}.`
+      );
+
       await loadUsers();
     } catch (cause) {
       setError(
         cause instanceof Error
           ? cause.message
-          : "Unable to suspend this user."
+          : `Unable to ${actionLabel} this user.`
       );
     }
-
-    return;
-  }
-
-  const actionLabel = action === "activate" ? "activate" : "deactivate";
-
-  const confirmed = await confirmAction({
-    title: `${action === "activate" ? "Activate" : "Deactivate"} ${name}?`,
-    text: `Are you sure you want to ${actionLabel} ${name}?`,
-    confirmButtonText: `Yes, ${actionLabel}`,
-    danger: action === "deactivate",
-  });
-
-  if (!confirmed) return;
-
-  try {
-    setError("");
-    setSuccess("");
-
-    if (action === "activate") {
-      await adminApi.activateUser(userId);
-    } else {
-      await adminApi.deactivateUser(userId);
-    }
-
-    setSuccess(
-      `${name} has been ${action === "activate" ? "activated" : "deactivated"}.`
-    );
-
-    await loadUsers();
-  } catch (cause) {
-    setError(
-      cause instanceof Error
-        ? cause.message
-        : `Unable to ${actionLabel} this user.`
-    );
-  }
-};
+  };
 
   const updateFilter = (
     filter: "search" | "role" | "status",
@@ -260,8 +258,26 @@ const changeUserStatus = async (
   };
 
   return (
-    <section className="user-management-page">
-      <AdminPageHeader title="User Management" description="View registered users and manage their platform access." actions={<Button variant="secondary" onClick={() => void loadUsers()} disabled={loading}><RefreshCw size={17} />Refresh</Button>} />
+    <main className="user-management-page">
+      <header className="user-management-header">
+        <div>
+          <p className="user-management-eyebrow">PLATFORM ADMINISTRATION</p>
+          <h1>User Management</h1>
+          <p className="user-management-description">
+            View registered users and manage their platform access.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          className="user-management-refresh"
+          onClick={() => void loadUsers()}
+          disabled={loading}
+        >
+          <RefreshCw size={17} />
+          Refresh
+        </button>
+      </header>
 
       <section className="user-management-summary">
         <div className="user-management-summary-icon">
@@ -298,7 +314,10 @@ const changeUserStatus = async (
       </section>
 
       {error && (
-        <ErrorState message={error}><AlertTriangle size={18} /></ErrorState>
+        <div className="user-management-alert user-management-error">
+          <AlertTriangle size={18} />
+          {error}
+        </div>
       )}
 
       {success && (
@@ -312,7 +331,6 @@ const changeUserStatus = async (
       )}
 
       <section className="user-management-panel">
-        <SearchFilterBar>
         <div className="user-management-toolbar">
           <label className="user-management-search">
             <Search size={18} />
@@ -349,7 +367,6 @@ const changeUserStatus = async (
             <option value="suspended">Suspended</option>
           </select>
         </div>
-        </SearchFilterBar>
 
         {loading ? (
           <SkeletonRegion label="Loading users…" className="admin-skeleton-region">
@@ -357,13 +374,29 @@ const changeUserStatus = async (
           </SkeletonRegion>
         ) : loadError ? null : users.length === 0 ? <EmptyState title="No users found" message="Try changing your search or filters." /> : <AdminTable label="Managed users" minWidth={900} className="user-management-table">
             <thead>
-              <tr>
-                <th scope="col">User</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Account actions</th>
-              </tr>
-            </thead>
-
+  <tr>
+    <th>User</th>
+    <th>Email</th>
+    <th>Joined Date</th>
+    <th>Role</th>
+    <th>Status</th>
+    <th>Account actions</th>
+  </tr>
+</thead>
             <tbody>
-              {
+              {loading ? (
+                <tr>
+                  <td colSpan={6} className="user-management-empty">
+                    Loading users...
+                  </td>
+                </tr>
+              ) : users.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="user-management-empty">
+                    No users found. Try changing your search or filters.
+                  </td>
+                </tr>
+              ) : (
                 users.map((user, index) => {
                   const currentStatus = getUserStatus(user);
                   const id = getUserId(user);
@@ -383,7 +416,9 @@ const changeUserStatus = async (
                       </td>
 
                       <td>{user.email || "—"}</td>
-
+                    <td className="user-management-joined-date">
+                    {formatJoinedDate(user.date_joined)}
+</td>
                       <td>
                         <span className="user-management-role">
                           {user.role || "—"}
@@ -391,56 +426,62 @@ const changeUserStatus = async (
                       </td>
 
                       <td>
-                        <StatusBadge tone={currentStatus === "active" ? "success" : currentStatus === "suspended" ? "danger" : "neutral"}>{currentStatus}</StatusBadge>
+                        <span
+                          className={`user-management-status status-${currentStatus}`}
+                        >
+                          {currentStatus}
+                        </span>
                       </td>
 
                       <td>
                         <div className="user-management-actions">
                           {currentStatus !== "active" && (
-                            <Button
-                              className="user-action-button"
-                              variant="primary"
+                            <button
+                              type="button"
+                              className="user-action-button action-activate"
                               onClick={() =>
                                 void changeUserStatus(user, "activate")
                               }
                             >
                               <CheckCircle size={15} />
                               Activate
-                            </Button>
+                            </button>
                           )}
 
                           {currentStatus === "active" && (
-                            <Button
-                              className="user-action-button user-action-button--danger-outline"
-                              variant="secondary"
+                            <button
+                              type="button"
+                              className="user-action-button action-deactivate"
                               onClick={() =>
                                 void changeUserStatus(user, "deactivate")
                               }
                             >
                               <Ban size={15} />
                               Deactivate
-                            </Button>
+                            </button>
                           )}
 
                           {currentStatus !== "suspended" && (
-                            <Button
-                              className="user-action-button user-action-button--danger-outline"
-                              variant="secondary"
+                            <button
+                              type="button"
+                              className="user-action-button action-suspend"
                               onClick={() =>
                                 void changeUserStatus(user, "suspend")
                               }
                             >
                               <AlertTriangle size={15} />
                               Suspend
-                            </Button>
+                            </button>
                           )}
                         </div>
                       </td>
                     </tr>
                   );
-                })}
+                })
+              )}
             </tbody>
-        </AdminTable>}
+          </table>
+        </div>
 
         <footer className="user-management-pagination">
           <span>
@@ -467,6 +508,19 @@ const changeUserStatus = async (
           </div>
         </footer>
       </section>
-    </section>
-  );
+    </main>
+      );
+      function formatJoinedDate(value?: string) {
+  if (!value) return "—";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "—";
+
+  return date.toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
 }
