@@ -9,7 +9,9 @@ const originalRevokeObjectUrl = Object.getOwnPropertyDescriptor(
   URL,
   "revokeObjectURL",
 );
-const createObjectUrl = vi.fn(() => "blob:downloaded-document");
+const createObjectUrl = vi.fn<(blob: Blob) => string>(
+  () => "blob:downloaded-document",
+);
 const revokeObjectUrl = vi.fn();
 let downloadedFilename = "";
 
@@ -67,7 +69,7 @@ describe("authenticated document API helpers", () => {
   it("fetches a blob with Bearer auth and normalizes backend /api URLs", async () => {
     localStorage.setItem("access", "admin-access-token");
     vi.mocked(fetch).mockResolvedValueOnce(
-      new Response(new Blob(["%PDF-1.7"], { type: "application/pdf" }), {
+      new Response("%PDF-1.7", {
         status: 200,
         headers: { "Content-Type": "application/pdf" },
       }),
@@ -78,6 +80,8 @@ describe("authenticated document API helpers", () => {
     );
 
     expect(blob.type).toBe("application/pdf");
+    expect(blob.size).toBe(8);
+    await expect(blob.text()).resolves.toBe("%PDF-1.7");
     const [url, init] = vi.mocked(fetch).mock.calls[0];
     expect(new URL(String(url)).pathname).toBe(
       "/api/documents/document-1/download/",
@@ -103,15 +107,16 @@ describe("authenticated document API helpers", () => {
         new Response(JSON.stringify({ access: renewedAccess }), { status: 200 }),
       )
       .mockResolvedValueOnce(
-        new Response(new Blob(["%PDF-1.7"], { type: "application/pdf" }), {
+        new Response("%PDF-1.7", {
           status: 200,
           headers: { "Content-Type": "application/pdf" },
         }),
       );
 
-    await expect(
-      apiFetchBlob("/documents/document-1/download/"),
-    ).resolves.toMatchObject({ type: "application/pdf" });
+    const blob = await apiFetchBlob("/documents/document-1/download/");
+    expect(blob.type).toBe("application/pdf");
+    expect(blob.size).toBe(8);
+    await expect(blob.text()).resolves.toBe("%PDF-1.7");
 
     expect(fetch).toHaveBeenCalledTimes(3);
     expect(new URL(String(vi.mocked(fetch).mock.calls[2][0])).pathname).toBe(
@@ -142,9 +147,10 @@ describe("authenticated document API helpers", () => {
     localStorage.setItem("access", "admin-access-token");
     vi.useFakeTimers();
     vi.mocked(fetch).mockResolvedValueOnce(
-      new Response(new Blob(["%PDF-1.7"], { type: "application/pdf" }), {
+      new Response("%PDF-1.7", {
         status: 200,
         headers: {
+          "Content-Type": "application/pdf",
           "Content-Disposition": 'attachment; filename="Permit.pdf"',
         },
       }),
@@ -155,7 +161,11 @@ describe("authenticated document API helpers", () => {
       "fallback-name.pdf",
     );
 
-    expect(createObjectUrl).toHaveBeenCalledWith(expect.any(Blob));
+    expect(createObjectUrl).toHaveBeenCalledOnce();
+    const downloadedBlob = createObjectUrl.mock.calls[0][0];
+    expect(downloadedBlob.type).toBe("application/pdf");
+    expect(downloadedBlob.size).toBe(8);
+    await expect(downloadedBlob.text()).resolves.toBe("%PDF-1.7");
     expect(anchorClick).toHaveBeenCalledOnce();
     expect(downloadedFilename).toBe("Permit.pdf");
     expect(new URL(String(vi.mocked(fetch).mock.calls[0][0])).pathname).toBe(
