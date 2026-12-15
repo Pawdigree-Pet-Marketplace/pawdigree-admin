@@ -1,4 +1,3 @@
-
 .user-management-page {
   width: 100%;
   color: #2c302f;
@@ -274,25 +273,28 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-}
-
-.user-action-button--danger-outline {
-  min-height: 34px;
-  padding: 6px 10px;
-  border-color: #d89c91;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 7px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
   background: #fff;
-  color: #a94035;
-  font-size: 12px;
 }
 
-.user-action-button--danger-outline:hover:not(:disabled) {
-  border-color: #a94035;
-  background: #a94035;
-  color: #fff;
+.action-activate {
+  color: #287447;
+  border-color: #cfe7d7;
 }
 
-.user-action-button--danger-outline:focus-visible {
-  outline-color: rgba(169, 64, 53, .28);
+.action-deactivate {
+  color: #59635e;
+  border-color: #dce2de;
+}
+
+.action-suspend {
+  color: #b44939;
+  border-color: #f1d2cc;
 }
 
 .user-management-empty {
