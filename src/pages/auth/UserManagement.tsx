@@ -14,13 +14,8 @@ import {
   type ManagedUserStatus,
 } from "../../services/adminApi";
 import { confirmAction, requestReason } from "../../utils/notifications";
-import { AdminPageHeader } from "../../components/common/AdminPageHeader";
 import { AdminTable } from "../../components/common/AdminTable";
-import { Button } from "../../components/common/Button";
 import { EmptyState } from "../../components/common/EmptyState";
-import { ErrorState } from "../../components/common/ErrorState";
-import { SearchFilterBar } from "../../components/common/SearchFilterBar";
-import { StatusBadge } from "../../components/common/StatusBadge";
 import {
   SkeletonBlock,
   SkeletonRegion,
@@ -314,7 +309,10 @@ export default function UserManagement() {
       </section>
 
       {error && (
-        <div className="user-management-alert user-management-error">
+        <div
+          className="user-management-alert user-management-error"
+          role="alert"
+        >
           <AlertTriangle size={18} />
           {error}
         </div>
@@ -480,8 +478,7 @@ export default function UserManagement() {
                 })
               )}
             </tbody>
-          </table>
-        </div>
+          </AdminTable>}
 
         <footer className="user-management-pagination">
           <span>
