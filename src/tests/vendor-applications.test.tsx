@@ -1,5 +1,5 @@
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import VendorApplicationsPage from "../pages/VendorApplicationsPage";
@@ -7,6 +7,13 @@ import {
   adminApi,
   type PaginatedVendorApplications,
 } from "../services/adminApi";
+import { apiDownload } from "../services/api";
+
+vi.mock("../services/api", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../services/api")>();
+  return { ...actual, apiDownload: vi.fn() };
+});
 
 vi.mock("../services/adminApi", () => ({
   adminApi: {
@@ -21,6 +28,7 @@ vi.mock("../services/adminApi", () => ({
 const mockGetApplications = vi.mocked(adminApi.getVendorApplications);
 const mockGetTotals = vi.mocked(adminApi.getVendorApplicationTotals);
 const mockDecideApplication = vi.mocked(adminApi.decideVendorApplication);
+const mockApiDownload = vi.mocked(apiDownload);
 
 const applicationsResponse: PaginatedVendorApplications = {
   count: 2,
@@ -45,7 +53,55 @@ const applicationsResponse: PaginatedVendorApplications = {
           can_sell: false,
         },
       ],
-      documents: [],
+      documents: [
+        {
+          document_id: "registration-document",
+          document_type: "REGISTRATION",
+          original_filename: "Trading Licence 2026.pdf",
+          content_type: "application/pdf",
+          size_bytes: 1536,
+          review_status: "PENDING",
+          correction_reason: "",
+          version: 1,
+          reviewed_at: null,
+          created_at: "2026-10-20T10:00:00Z",
+          download_url: "/api/documents/registration-document/download/",
+          preview_url:
+            "/api/documents/registration-document/download/?disposition=inline",
+          can_replace: false,
+        },
+        {
+          document_id: "tax-document",
+          document_type: "TAX",
+          original_filename: "Tax Records.png",
+          content_type: "image/png",
+          size_bytes: 4096,
+          review_status: "APPROVED",
+          correction_reason: "",
+          version: 2,
+          reviewed_at: "2026-10-21T10:00:00Z",
+          created_at: "2026-10-20T10:00:00Z",
+          download_url: "/api/documents/tax-document/download/",
+          preview_url: "/api/documents/tax-document/download/?disposition=inline",
+          can_replace: false,
+        },
+        {
+          document_id: "old-registration-document",
+          document_type: "PROFESSIONAL_CERTIFICATE",
+          original_filename: "Old Certificate.jpg",
+          content_type: "image/jpeg",
+          size_bytes: 0,
+          review_status: "SUPERSEDED",
+          correction_reason: "",
+          version: 1,
+          reviewed_at: null,
+          created_at: "2026-10-19T10:00:00Z",
+          download_url: "/api/documents/old-registration-document/download/",
+          preview_url:
+            "/api/documents/old-registration-document/download/?disposition=inline",
+          can_replace: false,
+        },
+      ],
     },
     {
       id: "vendor-2",
@@ -66,12 +122,18 @@ const applicationsResponse: PaginatedVendorApplications = {
 describe("VendorApplicationsPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
 
     mockGetApplications.mockResolvedValue(applicationsResponse);
     mockGetTotals.mockResolvedValue({ totalVendors: 1, totalBusinesses: 2 });
+    mockApiDownload.mockResolvedValue();
     mockDecideApplication.mockResolvedValue({} as Awaited<
       ReturnType<typeof adminApi.decideVendorApplication>
     >);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it("loads and displays vendor applications", async () => {
@@ -136,6 +198,43 @@ describe("VendorApplicationsPage", () => {
         "vendor-1",
         "approve",
         undefined,
+      );
+    });
+  });
+
+  it("lists document filenames, readable types, sizes, statuses, and superseded versions", async () => {
+    render(<VendorApplicationsPage />);
+    await screen.findByText("Happy Paws");
+    fireEvent.click(screen.getAllByRole("button", { name: /^view$/i })[0]);
+
+    expect(await screen.findByText("Business Trading Licence")).toBeInTheDocument();
+    expect(screen.getByText("Trading Licence 2026.pdf")).toBeInTheDocument();
+    expect(screen.getByText("1.5 KiB · Version 1")).toBeInTheDocument();
+    expect(screen.getByText("Status: Pending")).toBeInTheDocument();
+    expect(screen.getByText("Tax Records")).toBeInTheDocument();
+    expect(screen.getByText("Superseded version")).toBeInTheDocument();
+    expect(screen.getByText("Professional Certificate")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: "Preview Trading Licence 2026.pdf",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("downloads a selected document through the authenticated download helper", async () => {
+    render(<VendorApplicationsPage />);
+    await screen.findByText("Happy Paws");
+    fireEvent.click(screen.getAllByRole("button", { name: /^view$/i })[0]);
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Download Trading Licence 2026.pdf",
+      }),
+    );
+
+    await waitFor(() => {
+      expect(mockApiDownload).toHaveBeenCalledWith(
+        "/api/documents/registration-document/download/",
+        "Trading Licence 2026.pdf",
       );
     });
   });
