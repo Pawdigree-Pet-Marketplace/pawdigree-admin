@@ -35,6 +35,25 @@ describe("CategoriesManagement", () => {
     expect(screen.getByText("No matching categories")).toBeInTheDocument();
   });
 
+  it("shows a table skeleton while categories are loading", () => {
+    vi.mocked(adminApi.getCategories).mockReturnValue(new Promise(() => {}));
+    const { container } = render(<CategoriesManagement />);
+
+    expect(screen.getByRole("status", { name: "Loading categories…" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /add category/i })).toBeInTheDocument();
+    const table = container.querySelector("table[aria-hidden='true']");
+    expect(table?.querySelectorAll("thead th")).toHaveLength(5);
+    expect(table?.querySelectorAll("tbody tr")).toHaveLength(6);
+  });
+
+  it("shows the empty state only after a successful empty response", async () => {
+    vi.mocked(adminApi.getCategories).mockResolvedValueOnce([]);
+    render(<CategoriesManagement />);
+
+    expect(await screen.findByText("No categories yet")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("creates a category with the selected kind and trimmed fields", async () => {
     const user = userEvent.setup();
     render(<CategoriesManagement />);
@@ -95,10 +114,14 @@ it("edits categories and confirms status changes", async () => {
 });
 
 
-  it("surfaces loading errors and an empty state", async () => {
+  it("surfaces a load error without showing an empty state and keeps retry available", async () => {
+    const user = userEvent.setup();
     vi.mocked(adminApi.getCategories).mockRejectedValueOnce(new ApiError("Could not load categories", 500));
     render(<CategoriesManagement />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not load categories");
-    expect(screen.getByText("No categories yet")).toBeInTheDocument();
+    expect(screen.queryByText("No categories yet")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Refresh categories" }));
+    expect(await screen.findByText("Grooming")).toBeInTheDocument();
   });
 });

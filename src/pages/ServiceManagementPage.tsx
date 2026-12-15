@@ -33,9 +33,13 @@ import { ActionButton } from "../components/common/ActionButton";
 import { Button } from "../components/common/Button";
 import { EmptyState } from "../components/common/EmptyState";
 import { ErrorState } from "../components/common/ErrorState";
-import { LoadingState } from "../components/common/LoadingState";
 import { SearchFilterBar } from "../components/common/SearchFilterBar";
 import { StatusBadge } from "../components/common/StatusBadge";
+import {
+  SkeletonBlock,
+  SkeletonRegion,
+  TableSkeleton,
+} from "../components/common/skeletons";
 
 import "./auth/AdminManagement.css";
 import "./AccountPages.css";
@@ -117,6 +121,7 @@ export function ServiceManagementPage() {
   const [hasPreviousPage, setHasPreviousPage] = useState(false);
 
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [reviewingId, setReviewingId] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -137,6 +142,7 @@ export function ServiceManagementPage() {
   const load = useCallback(
     async (status = activeStatus, pageNumber = page) => {
       setLoading(true);
+      setLoadError(false);
       setError("");
 
       try {
@@ -182,6 +188,7 @@ export function ServiceManagementPage() {
         setHasNextPage(Boolean(servicesResult.next));
         setHasPreviousPage(Boolean(servicesResult.previous));
       } catch (cause) {
+        setLoadError(true);
         setError(
           cause instanceof ApiError
             ? cause.message
@@ -574,6 +581,8 @@ const handleApprove = async (service: AdminService) => {
     1,
     Math.ceil(counts[activeStatus] / PAGE_SIZE),
   );
+  const skeletonColumns =
+    6 + (activeStatus === "pending" || activeStatus === "rejected" ? 1 : 0);
 
   return (
     <section className="admin-management-page service-management-page">
@@ -641,7 +650,13 @@ const handleApprove = async (service: AdminService) => {
             >
               <span>{tab.label}</span>
               <span className="service-tab-count">
-                {counts[tab.value].toLocaleString("en-UG")}
+                {loading ? (
+                  <SkeletonBlock width={24} height={12} />
+                ) : loadError ? (
+                  "—"
+                ) : (
+                  counts[tab.value].toLocaleString("en-UG")
+                )}
               </span>
             </button>
           ))}
@@ -663,8 +678,17 @@ const handleApprove = async (service: AdminService) => {
         </div>
 
         {loading ? (
-          <LoadingState label={`Loading ${activeStatus} services…`} />
-        ) : filteredServices.length === 0 ? (
+          <SkeletonRegion
+            label={`Loading ${activeStatus} services…`}
+            className="admin-skeleton-region"
+          >
+            <TableSkeleton
+              columns={skeletonColumns}
+              rows={6}
+              minWidth={920}
+            />
+          </SkeletonRegion>
+        ) : loadError ? null : filteredServices.length === 0 ? (
           <EmptyState
             title={
               query
@@ -789,7 +813,7 @@ const handleApprove = async (service: AdminService) => {
           </AdminTable>
         )}
 
-        {!loading && counts[activeStatus] > 0 && (
+        {!loading && !loadError && counts[activeStatus] > 0 && (
           <div className="service-management-pagination">
             <p>
               Page {page} of {totalPages}
@@ -827,7 +851,7 @@ const handleApprove = async (service: AdminService) => {
           </div>
         )}
 
-        {!loading && query && (
+        {!loading && !loadError && query && (
           <p className="service-search-note">
             Search filters the services on the current page only.
           </p>

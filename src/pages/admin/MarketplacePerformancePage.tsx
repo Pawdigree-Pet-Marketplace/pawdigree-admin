@@ -11,9 +11,22 @@ import {
   TrendingUp,
   Wrench,
 } from "lucide-react";
+import {
+  SkeletonBlock,
+  SkeletonRegion,
+  TableRowsSkeleton,
+} from "../../components/common/skeletons";
 import "./MarketplacePerformancePage.css";
 
 type Tab = "overview" | "pets" | "merchandise" | "services";
+type MarketplaceSource = "pets" | "products" | "categories" | "services";
+
+const sourceLabels: Record<MarketplaceSource, string> = {
+  pets: "pet listings",
+  products: "products",
+  categories: "categories",
+  services: "services",
+};
 
 type Pet = {
   pet_id?: number;
@@ -108,7 +121,7 @@ function StatusRow({
   color = "neutral",
 }: {
   label: string;
-  value: number;
+  value: number | string;
   color?: string;
 }) {
   return (
@@ -116,6 +129,93 @@ function StatusRow({
       <span>{label}</span>
       <span className={`mp-status-value mp-status-${color}`}>{value}</span>
     </div>
+  );
+}
+
+function MarketplaceStatSkeleton() {
+  return (
+    <article className="mp-stat-card" aria-hidden="true">
+      <div className="mp-stat-top">
+        <SkeletonBlock width="58%" height={13} />
+        <SkeletonBlock width={38} height={38} borderRadius={11} />
+      </div>
+      <SkeletonBlock
+        className="mp-skeleton-stat-value"
+        width="45%"
+        height={30}
+      />
+      <SkeletonBlock
+        className="mp-skeleton-stat-description"
+        width="82%"
+        height={12}
+      />
+    </article>
+  );
+}
+
+function MarketplacePanelSkeleton({
+  rows,
+  tableColumns,
+}: {
+  rows: number;
+  tableColumns?: number;
+}) {
+  return (
+    <section className="mp-panel" aria-hidden="true">
+      <div className="mp-section-title">
+        <SkeletonBlock width="48%" height={18} />
+        <SkeletonBlock className="mp-skeleton-panel-description" width="68%" height={12} />
+      </div>
+      {tableColumns ? (
+        <div className="mp-table-wrap">
+          <table className="mp-table">
+            <thead>
+              <tr>
+                {Array.from({ length: tableColumns }, (_, index) => (
+                  <th key={index}><SkeletonBlock width="70%" height={11} /></th>
+                ))}
+              </tr>
+            </thead>
+            <TableRowsSkeleton columns={tableColumns} rows={rows} />
+          </table>
+        </div>
+      ) : (
+        Array.from({ length: rows }, (_, index) => (
+          <div className="mp-skeleton-row" key={index}>
+            <SkeletonBlock width="58%" height={13} />
+            <SkeletonBlock width={42} height={13} />
+          </div>
+        ))
+      )}
+    </section>
+  );
+}
+
+function MarketplaceSkeleton({ tab }: { tab: Tab }) {
+  const statCount = tab === "services" ? 3 : 4;
+
+  return (
+    <SkeletonRegion
+      label="Loading marketplace data…"
+      className="mp-content"
+    >
+      <div className="mp-stats-grid">
+        {Array.from({ length: statCount }, (_, index) => (
+          <MarketplaceStatSkeleton key={index} />
+        ))}
+      </div>
+      {tab === "overview" ? (
+        <div className="mp-panels-grid">
+          <MarketplacePanelSkeleton rows={6} />
+          <MarketplacePanelSkeleton rows={3} />
+        </div>
+      ) : (
+        <MarketplacePanelSkeleton
+          rows={tab === "merchandise" ? 4 : tab === "pets" ? 2 : 4}
+          tableColumns={tab === "merchandise" ? 3 : undefined}
+        />
+      )}
+    </SkeletonRegion>
   );
 }
 
@@ -127,8 +227,12 @@ export default function MarketplacePerformancePage() {
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [failedSources, setFailedSources] = useState<MarketplaceSource[]>([]);
+  const isUnavailable = (source: MarketplaceSource) =>
+    failedSources.includes(source);
 
   const loadData = useCallback(async () => {
+    setFailedSources([]);
     try {
       const [petResponse, productResponse, categoryResponse, serviceResponse] =
         await Promise.allSettled([
@@ -138,41 +242,52 @@ export default function MarketplacePerformancePage() {
           apiRequest<unknown>("/services/admin/pending/"),
         ]);
 
+      const failures: MarketplaceSource[] = [];
+
       if (petResponse.status === "fulfilled") {
         setPets(unwrapList<Pet>(petResponse.value));
       } else {
         setPets([]);
+        failures.push("pets");
       }
 
       if (productResponse.status === "fulfilled") {
         setProducts(unwrapList<Product>(productResponse.value));
       } else {
         setProducts([]);
+        failures.push("products");
       }
 
       if (categoryResponse.status === "fulfilled") {
         setCategories(unwrapList<Category>(categoryResponse.value));
       } else {
         setCategories([]);
+        failures.push("categories");
       }
 
       if (serviceResponse.status === "fulfilled") {
         setServices(unwrapList<Service>(serviceResponse.value));
       } else {
         setServices([]);
+        failures.push("services");
       }
 
-      const failed = [
-        petResponse,
-        productResponse,
-        categoryResponse,
-        serviceResponse,
-      ].filter((result) => result.status === "rejected");
-
-      if (failed.length === 4) {
+      setFailedSources(failures);
+      if (failures.length === 4) {
         setError("We could not load marketplace data. Please try again.");
+      } else if (failures.length > 0) {
+        setError(
+          `Could not load ${failures.map((source) => sourceLabels[source]).join(", ")}. Please try again.`,
+        );
+      } else {
+        setError("");
       }
     } catch {
+      setPets([]);
+      setProducts([]);
+      setCategories([]);
+      setServices([]);
+      setFailedSources(["pets", "products", "categories", "services"]);
       setError("We could not load marketplace data. Please try again.");
     } finally {
       setLoading(false);
@@ -182,6 +297,7 @@ export default function MarketplacePerformancePage() {
   const handleRefresh = () => {
     setLoading(true);
     setError("");
+    setFailedSources([]);
     void loadData();
   };
 
@@ -265,29 +381,29 @@ export default function MarketplacePerformancePage() {
       <div className="mp-stats-grid">
         <StatCard
           label="Pet Listings"
-          value={petStats.total}
-          description={`${petStats.adoption} adoption · ${petStats.sale} for sale`}
+          value={isUnavailable("pets") ? "—" : petStats.total}
+          description={isUnavailable("pets") ? "Pet data unavailable" : `${petStats.adoption} adoption · ${petStats.sale} for sale`}
           icon={<PawPrint size={20} />}
           variant="teal"
         />
         <StatCard
           label="Merchandise"
-          value={productStats.total}
-          description={`${productStats.approved} approved products`}
+          value={isUnavailable("products") ? "—" : productStats.total}
+          description={isUnavailable("products") ? "Product data unavailable" : `${productStats.approved} approved products`}
           icon={<ShoppingBag size={20} />}
           variant="coral"
         />
         <StatCard
           label="Services Requiring Review"
-          value={serviceStats.pending}
-          description="Pending services returned by admin endpoint"
+          value={isUnavailable("services") ? "—" : serviceStats.pending}
+          description={isUnavailable("services") ? "Service data unavailable" : "Pending services returned by admin endpoint"}
           icon={<Wrench size={20} />}
           variant="purple"
         />
         <StatCard
           label="Categories"
-          value={categories.length}
-          description={`${activeCategories} active · ${inactiveCategories} inactive`}
+          value={isUnavailable("categories") ? "—" : categories.length}
+          description={isUnavailable("categories") ? "Category data unavailable" : `${activeCategories} active · ${inactiveCategories} inactive`}
           icon={<Boxes size={20} />}
         />
       </div>
@@ -298,12 +414,12 @@ export default function MarketplacePerformancePage() {
             title="Marketplace health"
             description="Listing approval and availability indicators"
           />
-          <StatusRow label="Approved pet listings" value={petStats.approved} color="green" />
-          <StatusRow label="Pet listings pending review" value={petStats.pending} color="coral" />
-          <StatusRow label="Inactive pet listings" value={petStats.inactive} />
-          <StatusRow label="Approved products" value={productStats.approved} color="green" />
-          <StatusRow label="Products pending review" value={productStats.pending} color="coral" />
-          <StatusRow label="Inactive products" value={productStats.inactive} />
+          <StatusRow label="Approved pet listings" value={isUnavailable("pets") ? "—" : petStats.approved} color="green" />
+          <StatusRow label="Pet listings pending review" value={isUnavailable("pets") ? "—" : petStats.pending} color="coral" />
+          <StatusRow label="Inactive pet listings" value={isUnavailable("pets") ? "—" : petStats.inactive} />
+          <StatusRow label="Approved products" value={isUnavailable("products") ? "—" : productStats.approved} color="green" />
+          <StatusRow label="Products pending review" value={isUnavailable("products") ? "—" : productStats.pending} color="coral" />
+          <StatusRow label="Inactive products" value={isUnavailable("products") ? "—" : productStats.inactive} />
         </section>
 
         <section className="mp-panel">
@@ -311,15 +427,19 @@ export default function MarketplacePerformancePage() {
             title="Stock alerts"
             description={`Low stock means ${LOW_STOCK_THRESHOLD} units or fewer`}
           />
-          <div className="mp-alert-highlight">
-            <AlertTriangle size={22} />
-            <div>
-              <strong>{productStats.lowStock.length} products</strong>
-              <span>Low-stock items</span>
+          {isUnavailable("products") ? (
+            <div className="mp-data-error">Product stock data could not be loaded.</div>
+          ) : (
+            <div className="mp-alert-highlight">
+              <AlertTriangle size={22} />
+              <div>
+                <strong>{productStats.lowStock.length} products</strong>
+                <span>Low-stock items</span>
+              </div>
             </div>
-          </div>
-          <StatusRow label="Out of stock" value={productStats.outOfStock.length} color="coral" />
-          <StatusRow label="Inactive categories" value={inactiveCategories} />
+          )}
+          <StatusRow label="Out of stock" value={isUnavailable("products") ? "—" : productStats.outOfStock.length} color="coral" />
+          <StatusRow label="Inactive categories" value={isUnavailable("categories") ? "—" : inactiveCategories} />
         </section>
       </div>
     </>
@@ -328,15 +448,15 @@ export default function MarketplacePerformancePage() {
   const renderPets = () => (
     <>
       <div className="mp-stats-grid">
-        <StatCard label="Total Pets" value={petStats.total} description="Listings returned by admin endpoint" icon={<PawPrint size={20} />} variant="teal" />
-        <StatCard label="Adoption" value={petStats.adoption} description="Pets listed for adoption" icon={<PawPrint size={20} />} />
-        <StatCard label="For Sale" value={petStats.sale} description="Pets listed for sale" icon={<TrendingUp size={20} />} variant="coral" />
-        <StatCard label="Pending Review" value={petStats.pending} description="Listings awaiting review" icon={<Activity size={20} />} variant="purple" />
+        <StatCard label="Total Pets" value={isUnavailable("pets") ? "—" : petStats.total} description={isUnavailable("pets") ? "Pet data unavailable" : "Listings returned by admin endpoint"} icon={<PawPrint size={20} />} variant="teal" />
+        <StatCard label="Adoption" value={isUnavailable("pets") ? "—" : petStats.adoption} description="Pets listed for adoption" icon={<PawPrint size={20} />} />
+        <StatCard label="For Sale" value={isUnavailable("pets") ? "—" : petStats.sale} description="Pets listed for sale" icon={<TrendingUp size={20} />} variant="coral" />
+        <StatCard label="Pending Review" value={isUnavailable("pets") ? "—" : petStats.pending} description="Listings awaiting review" icon={<Activity size={20} />} variant="purple" />
       </div>
       <section className="mp-panel">
         <SectionTitle title="Pet listing status" description="Review and listing availability" />
-        <StatusRow label="Approved listings" value={petStats.approved} color="green" />
-        <StatusRow label="Inactive listings" value={petStats.inactive} />
+        <StatusRow label="Approved listings" value={isUnavailable("pets") ? "—" : petStats.approved} color="green" />
+        <StatusRow label="Inactive listings" value={isUnavailable("pets") ? "—" : petStats.inactive} />
       </section>
     </>
   );
@@ -344,15 +464,17 @@ export default function MarketplacePerformancePage() {
   const renderMerchandise = () => (
     <>
       <div className="mp-stats-grid">
-        <StatCard label="Total Products" value={productStats.total} description="Products returned by API" icon={<ShoppingBag size={20} />} variant="coral" />
-        <StatCard label="Approved" value={productStats.approved} description="Approved products" icon={<Activity size={20} />} variant="teal" />
-        <StatCard label="Low Stock" value={productStats.lowStock.length} description={`Stock of ${LOW_STOCK_THRESHOLD} or less`} icon={<AlertTriangle size={20} />} variant="purple" />
-        <StatCard label="Out of Stock" value={productStats.outOfStock.length} description="Products with zero stock" icon={<Boxes size={20} />} variant="coral" />
+        <StatCard label="Total Products" value={isUnavailable("products") ? "—" : productStats.total} description={isUnavailable("products") ? "Product data unavailable" : "Products returned by API"} icon={<ShoppingBag size={20} />} variant="coral" />
+        <StatCard label="Approved" value={isUnavailable("products") ? "—" : productStats.approved} description="Approved products" icon={<Activity size={20} />} variant="teal" />
+        <StatCard label="Low Stock" value={isUnavailable("products") ? "—" : productStats.lowStock.length} description={`Stock of ${LOW_STOCK_THRESHOLD} or less`} icon={<AlertTriangle size={20} />} variant="purple" />
+        <StatCard label="Out of Stock" value={isUnavailable("products") ? "—" : productStats.outOfStock.length} description="Products with zero stock" icon={<Boxes size={20} />} variant="coral" />
       </div>
 
       <section className="mp-panel">
         <SectionTitle title="Stock requiring attention" description="Products with limited or unavailable inventory" />
-        {productStats.lowStock.length === 0 ? (
+        {isUnavailable("products") ? (
+          <div className="mp-data-error">Product stock data could not be loaded.</div>
+        ) : productStats.lowStock.length === 0 ? (
           <div className="mp-empty">No low-stock products detected in the loaded data.</div>
         ) : (
           <div className="mp-table-wrap">
@@ -387,15 +509,15 @@ export default function MarketplacePerformancePage() {
   const renderServices = () => (
     <>
       <div className="mp-stats-grid">
-        <StatCard label="Services Pending" value={serviceStats.pending} description="Pending services returned by admin endpoint" icon={<Wrench size={20} />} variant="purple" />
-        <StatCard label="Approved Services" value={serviceStats.approved} description="Approved records in current response" icon={<Activity size={20} />} variant="teal" />
-        <StatCard label="Inactive Services" value={serviceStats.inactive} description="Inactive records in current response" icon={<AlertTriangle size={20} />} variant="coral" />
+        <StatCard label="Services Pending" value={isUnavailable("services") ? "—" : serviceStats.pending} description={isUnavailable("services") ? "Service data unavailable" : "Pending services returned by admin endpoint"} icon={<Wrench size={20} />} variant="purple" />
+        <StatCard label="Approved Services" value={isUnavailable("services") ? "—" : serviceStats.approved} description="Approved records in current response" icon={<Activity size={20} />} variant="teal" />
+        <StatCard label="Inactive Services" value={isUnavailable("services") ? "—" : serviceStats.inactive} description="Inactive records in current response" icon={<AlertTriangle size={20} />} variant="coral" />
       </div>
       <section className="mp-panel">
         <SectionTitle title="Service oversight" description="Service approval and availability" />
-        <StatusRow label="Pending services" value={serviceStats.pending} color="coral" />
-        <StatusRow label="Approved services" value={serviceStats.approved} color="green" />
-        <StatusRow label="Inactive services" value={serviceStats.inactive} />
+        <StatusRow label="Pending services" value={isUnavailable("services") ? "—" : serviceStats.pending} color="coral" />
+        <StatusRow label="Approved services" value={isUnavailable("services") ? "—" : serviceStats.approved} color="green" />
+        <StatusRow label="Inactive services" value={isUnavailable("services") ? "—" : serviceStats.inactive} />
         <div className="mp-note">
           The current admin service endpoint returns pending services only. Total platform services and approved services will be displayed when an all-services admin endpoint is available.
         </div>
@@ -433,7 +555,7 @@ export default function MarketplacePerformancePage() {
       {error && <div className="mp-error" role="alert">{error}</div>}
 
       {loading ? (
-        <div className="mp-loading">Loading marketplace data...</div>
+        <MarketplaceSkeleton tab={activeTab} />
       ) : (
         <div className="mp-content">
           {activeTab === "overview" && renderOverview()}

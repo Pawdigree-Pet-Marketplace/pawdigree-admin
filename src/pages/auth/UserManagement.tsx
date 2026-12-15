@@ -20,9 +20,13 @@ import { AdminTable } from "../../components/common/AdminTable";
 import { Button } from "../../components/common/Button";
 import { EmptyState } from "../../components/common/EmptyState";
 import { ErrorState } from "../../components/common/ErrorState";
-import { LoadingState } from "../../components/common/LoadingState";
 import { SearchFilterBar } from "../../components/common/SearchFilterBar";
 import { StatusBadge } from "../../components/common/StatusBadge";
+import {
+  SkeletonBlock,
+  SkeletonRegion,
+  TableSkeleton,
+} from "../../components/common/skeletons";
 import "./UserManagement.css";
 
 type UserListResponse = {
@@ -118,11 +122,13 @@ export default function UserManagement() {
   const [total, setTotal] = useState(0);
   const [hasNext, setHasNext] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     setError("");
 
     try {
@@ -139,7 +145,9 @@ export default function UserManagement() {
       setUsers(normalized.users);
       setTotal(normalized.count);
       setHasNext(normalized.hasNext);
+      setLoadError(false);
     } catch (cause) {
+      setLoadError(true);
       setError(
         cause instanceof Error
           ? cause.message
@@ -261,7 +269,15 @@ const changeUserStatus = async (
         </div>
         <div>
           <span>Users on this page</span>
-          <strong>{loading ? "—" : users.length}</strong>
+          <strong>
+            {loading ? (
+              <SkeletonBlock width={36} height={24} />
+            ) : loadError ? (
+              "—"
+            ) : (
+              users.length
+            )}
+          </strong>
         </div>
 
         <div className="user-management-summary-icon">
@@ -269,7 +285,15 @@ const changeUserStatus = async (
         </div>
         <div>
           <span>Total matching users</span>
-          <strong>{loading ? "—" : total}</strong>
+          <strong>
+            {loading ? (
+              <SkeletonBlock width={36} height={24} />
+            ) : loadError ? (
+              "—"
+            ) : (
+              total
+            )}
+          </strong>
         </div>
       </section>
 
@@ -327,7 +351,11 @@ const changeUserStatus = async (
         </div>
         </SearchFilterBar>
 
-        {loading ? <LoadingState label="Loading users…" /> : users.length === 0 ? <EmptyState title="No users found" message="Try changing your search or filters." /> : <AdminTable label="Managed users" minWidth={900} className="user-management-table">
+        {loading ? (
+          <SkeletonRegion label="Loading users…" className="admin-skeleton-region">
+            <TableSkeleton columns={5} rows={6} minWidth={900} />
+          </SkeletonRegion>
+        ) : loadError ? null : users.length === 0 ? <EmptyState title="No users found" message="Try changing your search or filters." /> : <AdminTable label="Managed users" minWidth={900} className="user-management-table">
             <thead>
               <tr>
                 <th scope="col">User</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Account actions</th>

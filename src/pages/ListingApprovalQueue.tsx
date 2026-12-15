@@ -4,6 +4,11 @@ import { adminApi, type PendingPet } from "../services/adminApi";
 import { ApiError } from "../services/api";
 import { ActionButton } from "../components/common/ActionButton";
 import { IconActionButton } from "../components/common/IconActionButton";
+import {
+  SkeletonBlock,
+  SkeletonRegion,
+  TableSkeleton,
+} from "../components/common/skeletons";
 import "./AdminManagement.css";
 
 const PAGE_SIZE = 20;
@@ -22,6 +27,7 @@ export function ListingApprovalQueue() {
   const [hasNext, setHasNext] = useState(false);
   const [hasPrevious, setHasPrevious] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [query, setQuery] = useState("");
@@ -40,8 +46,14 @@ export function ListingApprovalQueue() {
         setHasNext(Boolean(result.next));
         setHasPrevious(Boolean(result.previous));
         setError("");
+        setLoadError(false);
       })
-      .catch((cause: unknown) => { if (mounted) setError(messageFor(cause)); })
+      .catch((cause: unknown) => {
+        if (mounted) {
+          setError(messageFor(cause));
+          setLoadError(true);
+        }
+      })
       .finally(() => { if (mounted) setLoading(false); });
     return () => { mounted = false; };
   }, [page, reload]);
@@ -52,7 +64,11 @@ export function ListingApprovalQueue() {
     setPets((items) => items.filter((item) => item.pet_id !== pet.pet_id));
     setCount((total) => Math.max(0, total - 1));
     setDetails((current) => current?.pet_id === pet.pet_id ? null : current);
-    if (pets.length === 1 && page > 1 && hasPrevious) setPage((current) => current - 1);
+    if (pets.length === 1 && page > 1 && hasPrevious) {
+      setLoading(true);
+      setLoadError(false);
+      setPage((current) => current - 1);
+    }
   };
 
   const approve = async (pet: PendingPet) => {
@@ -90,22 +106,26 @@ export function ListingApprovalQueue() {
     }
   };
 
-  const refresh = () => { setLoading(true); setError(""); setSuccess(""); setReload((value) => value + 1); };
-  const changePage = (nextPage: number) => { setLoading(true); setError(""); setPage(nextPage); };
+  const refresh = () => { setLoading(true); setLoadError(false); setError(""); setSuccess(""); setReload((value) => value + 1); };
+  const changePage = (nextPage: number) => { setLoading(true); setLoadError(false); setError(""); setPage(nextPage); };
 
   return <section className="management-page">
     <div className="management-intro"><div><span className="management-eyebrow">LISTINGS</span><h2>Pet Listing Review</h2><p>Review submitted pet listings before they appear in the marketplace.</p></div><button type="button" className="management-secondary" onClick={refresh} disabled={loading}><RefreshCw size={16} /> Refresh</button></div>
     {error && <div className="management-alert" role="alert">{error}</div>}
     {success && <div className="management-success" role="status">{success}</div>}
-    <div className="management-toolbar"><div className="management-search"><Search size={17} /><input aria-label="Search pending listings" placeholder="Search pets or vendors" value={query} onChange={(event) => setQuery(event.target.value)} /></div><span className="management-count">{count} awaiting review</span></div>
+    <div className="management-toolbar"><div className="management-search"><Search size={17} /><input aria-label="Search pending listings" placeholder="Search pets or vendors" value={query} onChange={(event) => setQuery(event.target.value)} /></div><span className="management-count">{loading ? <SkeletonBlock width={76} height={13} /> : loadError ? "— awaiting review" : `${count} awaiting review`}</span></div>
     <div className="management-card">
-      {loading ? <div className="management-state" role="status">Loading pending listings…</div> : visible.length === 0 ? <div className="management-state"><PawPrint size={28} /><strong>{query ? "No matching listings" : "Queue is clear"}</strong><span>{query ? "Try another search." : "There are no pet listings awaiting review."}</span></div> :
+      {loading ? (
+        <SkeletonRegion label="Loading pending listings…" className="admin-skeleton-region">
+          <TableSkeleton columns={5} rows={6} />
+        </SkeletonRegion>
+      ) : loadError ? null : visible.length === 0 ? <div className="management-state"><PawPrint size={28} /><strong>{query ? "No matching listings" : "Queue is clear"}</strong><span>{query ? "Try another search." : "There are no pet listings awaiting review."}</span></div> :
         <div className="management-table-wrap"><table className="management-table"><thead><tr><th>Pet</th><th>Breed / type</th><th>Vendor</th><th>Submitted</th><th><span className="visually-hidden">Review actions</span></th></tr></thead><tbody>{visible.map((pet) => <tr key={pet.pet_id}>
           <td className="management-name">{petName(pet)}</td><td>{petBreed(pet)}</td><td>{petVendor(pet)}</td><td>{submittedDate(pet.created_at)}</td>
           <td><div className="management-actions"><IconActionButton icon={<Eye size={16} />} label={`View ${petName(pet)} details`} onClick={() => setDetails(pet)} /><ActionButton type="button" tone="approve" disabled={busyId === pet.pet_id} onClick={() => void approve(pet)}>Approve</ActionButton><ActionButton type="button" tone="reject" disabled={busyId === pet.pet_id} onClick={() => { setRejecting(pet); setReason(""); }}>Reject</ActionButton></div></td>
         </tr>)}</tbody></table></div>}
     </div>
-    <div className="admin-table-footer admin-directory-footer"><span>Page {page} · {count ? `${Math.min((page - 1) * PAGE_SIZE + 1, count)}–${Math.min(page * PAGE_SIZE, count)} of ${count}` : "0 listings"}</span><div className="admin-pagination"><button type="button" onClick={() => changePage(Math.max(1, page - 1))} disabled={!hasPrevious || loading}><ChevronLeft size={17} />Previous</button><button type="button" onClick={() => changePage(page + 1)} disabled={!hasNext || loading}>Next<ChevronRight size={17} /></button></div></div>
+    <div className="admin-table-footer admin-directory-footer"><span>Page {page} · {loading || loadError ? "— listings" : count ? `${Math.min((page - 1) * PAGE_SIZE + 1, count)}–${Math.min(page * PAGE_SIZE, count)} of ${count}` : "0 listings"}</span><div className="admin-pagination"><button type="button" onClick={() => changePage(Math.max(1, page - 1))} disabled={!hasPrevious || loading}><ChevronLeft size={17} />Previous</button><button type="button" onClick={() => changePage(page + 1)} disabled={!hasNext || loading}>Next<ChevronRight size={17} /></button></div></div>
 
     {details && <div className="management-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setDetails(null); }}><section className="management-modal management-pet-details" role="dialog" aria-modal="true" aria-labelledby="pet-details-title">
       <div className="management-modal-head"><div><span className="management-eyebrow">SUBMITTED LISTING · #{details.pet_id}</span><h3 id="pet-details-title">{petName(details)}</h3></div><button type="button" className="management-icon-button" onClick={() => setDetails(null)} aria-label="Close details"><X size={19} /></button></div>

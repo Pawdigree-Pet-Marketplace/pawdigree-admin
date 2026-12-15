@@ -8,10 +8,14 @@ import { AdminTable } from "../components/common/AdminTable";
 import { Button } from "../components/common/Button";
 import { EmptyState } from "../components/common/EmptyState";
 import { ErrorState } from "../components/common/ErrorState";
-import { LoadingState } from "../components/common/LoadingState";
 import { SearchFilterBar } from "../components/common/SearchFilterBar";
 import { StatusBadge } from "../components/common/StatusBadge";
 import { IconActionButton } from "../components/common/IconActionButton";
+import {
+  SkeletonBlock,
+  SkeletonRegion,
+  TableSkeleton,
+} from "../components/common/skeletons";
 import "./AdminManagement.css";
 
 const messageFor = (error: unknown) => error instanceof ApiError ? error.message : "Something went wrong. Please try again.";
@@ -25,6 +29,7 @@ const kindLabels: Record<CategoryKind, string> = {
 export function CategoriesManagement() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [kindFilter, setKindFilter] = useState<CategoryKind | "all">("all");
@@ -37,11 +42,13 @@ export function CategoriesManagement() {
   const [workingId, setWorkingId] = useState<Category["id"] | null>(null);
 
   const load = useCallback(async () => {
+    setLoadError(false);
     try {
       setCategories(await adminApi.getCategories());
       setError("");
     } catch (cause) {
       setError(messageFor(cause));
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -50,8 +57,8 @@ export function CategoriesManagement() {
   useEffect(() => {
     let mounted = true;
     adminApi.getCategories()
-      .then((items) => { if (mounted) { setCategories(items); setError(""); } })
-      .catch((cause: unknown) => { if (mounted) setError(messageFor(cause)); })
+      .then((items) => { if (mounted) { setCategories(items); setError(""); setLoadError(false); } })
+      .catch((cause: unknown) => { if (mounted) { setError(messageFor(cause)); setLoadError(true); } })
       .finally(() => { if (mounted) setLoading(false); });
     return () => { mounted = false; };
   }, []);
@@ -137,10 +144,22 @@ export function CategoriesManagement() {
         </select>
       </label>
       <Button variant="secondary" type="button" onClick={() => { setLoading(true); setError(""); void load(); }} aria-label="Refresh categories"><RefreshCw size={17} /> Refresh</Button>
-      <span className="management-count">{categories.length} categories</span>
+      <span className="management-count">
+        {loading ? (
+          <SkeletonBlock width={86} height={13} />
+        ) : loadError ? (
+          "— categories"
+        ) : (
+          `${categories.length} categories`
+        )}
+      </span>
     </SearchFilterBar>
     <div className="management-card">
-      {loading ? <LoadingState label="Loading categories…" /> : visible.length === 0 ? <EmptyState title={query || kindFilter !== "all" ? "No matching categories" : "No categories yet"} message={query || kindFilter !== "all" ? "Try another search or kind." : "Add a category to get started."} icon={<Layers size={26} />} /> :
+      {loading ? (
+        <SkeletonRegion label="Loading categories…" className="admin-skeleton-region">
+          <TableSkeleton columns={5} rows={6} minWidth={720} />
+        </SkeletonRegion>
+      ) : loadError ? null : visible.length === 0 ? <EmptyState title={query || kindFilter !== "all" ? "No matching categories" : "No categories yet"} message={query || kindFilter !== "all" ? "Try another search or kind." : "Add a category to get started."} icon={<Layers size={26} />} /> :
         <AdminTable label="Categories" minWidth={720} className="management-table"><thead><tr><th scope="col">Category</th><th scope="col">Kind</th><th scope="col">Description</th><th scope="col">Status</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead><tbody>{visible.map((category) => <tr key={category.id}>
           <td className="management-name">{category.name}</td><td>{kindLabels[category.kind]}</td><td className="management-description">{category.description || "—"}</td>
           <td><StatusBadge tone={category.is_active ? "success" : "neutral"}>{category.is_active ? "Active" : "Inactive"}</StatusBadge></td>
