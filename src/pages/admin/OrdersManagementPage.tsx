@@ -21,10 +21,14 @@ import { Button } from "../../components/common/Button";
 import { IconActionButton } from "../../components/common/IconActionButton";
 import { EmptyState } from "../../components/common/EmptyState";
 import { ErrorState } from "../../components/common/ErrorState";
-import { LoadingState } from "../../components/common/LoadingState";
 import { SearchFilterBar } from "../../components/common/SearchFilterBar";
 import { StatusBadge } from "../../components/common/StatusBadge";
 import { ordersApi, type AdminOrder } from "../../services/ordersApi";
+import {
+  SkeletonBlock,
+  SkeletonRegion,
+  TableSkeleton,
+} from "../../components/common/skeletons";
 import "./OrdersManagement.css";
 
 type OrderCategory = "ALL" | "PETS" | "MERCHANDISE" | "SERVICES";
@@ -340,6 +344,7 @@ export function OrdersManagementPage() {
   const [orders, setOrders] = useState<OrderView[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [error, setError] = useState("");
 
   const [category, setCategory] = useState<OrderCategory>("ALL");
@@ -353,6 +358,7 @@ export function OrdersManagementPage() {
     if (isRefresh) setRefreshing(true);
     else setLoading(true);
 
+    setLoadError(false);
     setError("");
 
     try {
@@ -361,7 +367,9 @@ export function OrdersManagementPage() {
       const normalized = response.map(toOrderView);
 
       setOrders(normalized);
+      setLoadError(false);
     } catch (err) {
+      setLoadError(true);
       setError(getErrorMessage(err));
     } finally {
       setLoading(false);
@@ -375,6 +383,15 @@ useEffect(() => {
 
   return () => window.clearTimeout(timer);
 }, [loadOrders]);
+
+  const handleRefresh = () => {
+    if (loadError) {
+      void loadOrders();
+    } else {
+      void loadOrders(true);
+    }
+  };
+
   const filteredOrders = useMemo(() => {
     const query = search.trim().toLowerCase();
 
@@ -459,7 +476,7 @@ useEffect(() => {
 
   return (
     <section className="orders-page">
-      <AdminPageHeader title="Orders Management" description="Monitor, review and manage customer orders across Pawdigree." actions={<Button variant="secondary" onClick={() => void loadOrders(true)} disabled={refreshing || loading}><RefreshCw size={17} className={refreshing ? "orders-spin" : ""} />{refreshing ? "Refreshing…" : "Refresh"}</Button>} />
+      <AdminPageHeader title="Orders Management" description="Monitor, review and manage customer orders across Pawdigree." actions={<Button variant="secondary" onClick={handleRefresh} disabled={refreshing || loading}><RefreshCw size={17} className={refreshing ? "orders-spin" : ""} />{refreshing ? "Refreshing…" : "Refresh"}</Button>} />
 
       {error && (
         <ErrorState message={error}>
@@ -467,7 +484,13 @@ useEffect(() => {
             <strong>Unable to complete request</strong>
             <p>{error}</p>
           </div>
-          <Button variant="ghost" onClick={() => setError("")} aria-label="Dismiss error"><X size={18} /></Button>
+          <Button
+            variant="ghost"
+            onClick={() => loadError ? void loadOrders() : setError("")}
+            aria-label={loadError ? "Retry loading orders" : "Dismiss error"}
+          >
+            {loadError ? <RefreshCw size={16} /> : <X size={18} />}
+          </Button>
         </ErrorState>
       )}
 
@@ -478,7 +501,7 @@ useEffect(() => {
           </div>
           <div className="orders-stat-label">Total Orders</div>
           <div className="orders-stat-value">
-            {loading ? "—" : totalOrders}
+            {loading ? <SkeletonBlock width={44} height={28} /> : loadError ? "—" : totalOrders}
           </div>
           <div className="orders-stat-note">All orders received</div>
         </div>
@@ -489,7 +512,7 @@ useEffect(() => {
           </div>
           <div className="orders-stat-label">Pending</div>
           <div className="orders-stat-value">
-            {loading ? "—" : pendingCount}
+            {loading ? <SkeletonBlock width={44} height={28} /> : loadError ? "—" : pendingCount}
           </div>
           <div className="orders-stat-note">Awaiting action</div>
         </div>
@@ -500,7 +523,7 @@ useEffect(() => {
           </div>
           <div className="orders-stat-label">Processing</div>
           <div className="orders-stat-value">
-            {loading ? "—" : processingCount}
+            {loading ? <SkeletonBlock width={44} height={28} /> : loadError ? "—" : processingCount}
           </div>
           <div className="orders-stat-note">Currently in progress</div>
         </div>
@@ -511,7 +534,7 @@ useEffect(() => {
           </div>
           <div className="orders-stat-label">Completed</div>
           <div className="orders-stat-value">
-            {loading ? "—" : completedCount}
+            {loading ? <SkeletonBlock width={44} height={28} /> : loadError ? "—" : completedCount}
           </div>
           <div className="orders-stat-note">Successfully fulfilled</div>
         </div>
@@ -570,15 +593,19 @@ useEffect(() => {
 
         <div className="orders-table-summary">
           <span>
-            <strong>{filteredOrders.length}</strong> order
-            {filteredOrders.length === 1 ? "" : "s"} found
+            <strong>{loading || loadError ? "—" : filteredOrders.length}</strong> order
+            {loading || loadError || filteredOrders.length !== 1 ? "s" : ""} found
           </span>
           {(category !== "ALL" || statusFilter !== "ALL" || search) && (
             <span className="orders-filter-active">Filters applied</span>
           )}
         </div>
 
-        {loading ? <LoadingState label="Loading orders…" /> : filteredOrders.length === 0 ? <EmptyState title="No orders found" message="Try changing your search or filters." icon={<Package size={28} />} /> : <AdminTable label="Orders" minWidth={1050} className="orders-table">
+        {loading ? (
+          <SkeletonRegion label="Loading orders…" className="admin-skeleton-region">
+            <TableSkeleton columns={8} rows={6} minWidth={1050} />
+          </SkeletonRegion>
+        ) : loadError ? null : filteredOrders.length === 0 ? <EmptyState title="No orders found" message="Try changing your search or filters." icon={<Package size={28} />} /> : <AdminTable label="Orders" minWidth={1050} className="orders-table">
             <thead>
               <tr>
                 <th scope="col">Order</th><th scope="col">Type</th><th scope="col">Customer</th><th scope="col">Vendor</th><th scope="col">Amount</th><th scope="col">Date</th><th scope="col">Status</th><th scope="col">Action</th>

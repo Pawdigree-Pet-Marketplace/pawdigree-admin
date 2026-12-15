@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from "react";
 import {
   Search,
@@ -14,14 +13,14 @@ import {
   type ManagedUser,
   type ManagedUserStatus,
 } from "../../services/adminApi";
-import { AdminPageHeader } from "../../components/common/AdminPageHeader";
+import { confirmAction, requestReason } from "../../utils/notifications";
 import { AdminTable } from "../../components/common/AdminTable";
-import { Button } from "../../components/common/Button";
 import { EmptyState } from "../../components/common/EmptyState";
-import { ErrorState } from "../../components/common/ErrorState";
-import { LoadingState } from "../../components/common/LoadingState";
-import { SearchFilterBar } from "../../components/common/SearchFilterBar";
-import { StatusBadge } from "../../components/common/StatusBadge";
+import {
+  SkeletonBlock,
+  SkeletonRegion,
+  TableSkeleton,
+} from "../../components/common/skeletons";
 import "./UserManagement.css";
 
 type UserListResponse = {
@@ -60,7 +59,6 @@ function getUserStatus(user: ManagedUser): ManagedUserStatus {
     return "deactivated";
   }
   if (value === "active") return "active";
-
   if (user.is_active === false) return "deactivated";
 
   return "active";
@@ -117,11 +115,13 @@ export default function UserManagement() {
   const [total, setTotal] = useState(0);
   const [hasNext, setHasNext] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     setError("");
 
     try {
@@ -138,7 +138,9 @@ export default function UserManagement() {
       setUsers(normalized.users);
       setTotal(normalized.count);
       setHasNext(normalized.hasNext);
+      setLoadError(false);
     } catch (cause) {
+      setLoadError(true);
       setError(
         cause instanceof Error
           ? cause.message
@@ -149,9 +151,10 @@ export default function UserManagement() {
     }
   }, [search, role, status, page]);
 
- useEffect(() => {
-  void Promise.resolve().then(() => loadUsers());
-}, [loadUsers]);
+  useEffect(() => {
+    void Promise.resolve().then(() => loadUsers());
+  }, [loadUsers]);
+
   const changeUserStatus = async (
     user: ManagedUser,
     action: "activate" | "deactivate" | "suspend"
@@ -166,23 +169,30 @@ export default function UserManagement() {
     const name = getUserName(user);
 
     if (action === "suspend") {
-      const reason = window.prompt(
-        `Enter the reason for suspending ${name}:`
+      const reason = await requestReason(
+        `Reason for suspending ${name}`,
+        {
+          text: "Please provide a reason for suspending this user.",
+          placeholder: "Enter suspension reason...",
+          confirmButtonText: "Continue",
+        }
       );
 
-      if (reason === null) return;
+      if (!reason) return;
 
-      if (!reason.trim()) {
-        setError("A suspension reason is required.");
-        return;
-      }
+      const confirmed = await confirmAction({
+        title: `Suspend ${name}?`,
+        text: "This user will lose access to the platform.",
+        confirmButtonText: "Yes, suspend user",
+        danger: true,
+      });
 
-      if (!window.confirm(`Suspend ${name}?`)) return;
+      if (!confirmed) return;
 
       try {
         setError("");
         setSuccess("");
-        await adminApi.suspendUser(userId, reason.trim());
+        await adminApi.suspendUser(userId, reason);
         setSuccess(`${name} has been suspended.`);
         await loadUsers();
       } catch (cause) {
@@ -196,12 +206,16 @@ export default function UserManagement() {
       return;
     }
 
-    const actionLabel =
-      action === "activate" ? "activate" : "deactivate";
+    const actionLabel = action === "activate" ? "activate" : "deactivate";
 
-    if (!window.confirm(`Are you sure you want to ${actionLabel} ${name}?`)) {
-      return;
-    }
+    const confirmed = await confirmAction({
+      title: `${action === "activate" ? "Activate" : "Deactivate"} ${name}?`,
+      text: `Are you sure you want to ${actionLabel} ${name}?`,
+      confirmButtonText: `Yes, ${actionLabel}`,
+      danger: action === "deactivate",
+    });
+
+    if (!confirmed) return;
 
     try {
       setError("");
@@ -239,8 +253,26 @@ export default function UserManagement() {
   };
 
   return (
-    <section className="user-management-page">
-      <AdminPageHeader title="User Management" description="View registered users and manage their platform access." actions={<Button variant="secondary" onClick={() => void loadUsers()} disabled={loading}><RefreshCw size={17} />Refresh</Button>} />
+    <main className="user-management-page">
+      <header className="user-management-header">
+        <div>
+          <p className="user-management-eyebrow">PLATFORM ADMINISTRATION</p>
+          <h1>User Management</h1>
+          <p className="user-management-description">
+            View registered users and manage their platform access.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          className="user-management-refresh"
+          onClick={() => void loadUsers()}
+          disabled={loading}
+        >
+          <RefreshCw size={17} />
+          Refresh
+        </button>
+      </header>
 
       <section className="user-management-summary">
         <div className="user-management-summary-icon">
@@ -248,7 +280,15 @@ export default function UserManagement() {
         </div>
         <div>
           <span>Users on this page</span>
-          <strong>{loading ? "—" : users.length}</strong>
+          <strong>
+            {loading ? (
+              <SkeletonBlock width={36} height={24} />
+            ) : loadError ? (
+              "—"
+            ) : (
+              users.length
+            )}
+          </strong>
         </div>
 
         <div className="user-management-summary-icon">
@@ -256,12 +296,26 @@ export default function UserManagement() {
         </div>
         <div>
           <span>Total matching users</span>
-          <strong>{loading ? "—" : total}</strong>
+          <strong>
+            {loading ? (
+              <SkeletonBlock width={36} height={24} />
+            ) : loadError ? (
+              "—"
+            ) : (
+              total
+            )}
+          </strong>
         </div>
       </section>
 
       {error && (
-        <ErrorState message={error}><AlertTriangle size={18} /></ErrorState>
+        <div
+          className="user-management-alert user-management-error"
+          role="alert"
+        >
+          <AlertTriangle size={18} />
+          {error}
+        </div>
       )}
 
       {success && (
@@ -275,7 +329,6 @@ export default function UserManagement() {
       )}
 
       <section className="user-management-panel">
-        <SearchFilterBar>
         <div className="user-management-toolbar">
           <label className="user-management-search">
             <Search size={18} />
@@ -312,17 +365,36 @@ export default function UserManagement() {
             <option value="suspended">Suspended</option>
           </select>
         </div>
-        </SearchFilterBar>
 
-        {loading ? <LoadingState label="Loading users…" /> : users.length === 0 ? <EmptyState title="No users found" message="Try changing your search or filters." /> : <AdminTable label="Managed users" minWidth={900} className="user-management-table">
+        {loading ? (
+          <SkeletonRegion label="Loading users…" className="admin-skeleton-region">
+            <TableSkeleton columns={5} rows={6} minWidth={900} />
+          </SkeletonRegion>
+        ) : loadError ? null : users.length === 0 ? <EmptyState title="No users found" message="Try changing your search or filters." /> : <AdminTable label="Managed users" minWidth={900} className="user-management-table">
             <thead>
-              <tr>
-                <th scope="col">User</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Account actions</th>
-              </tr>
-            </thead>
-
+  <tr>
+    <th>User</th>
+    <th>Email</th>
+    <th>Joined Date</th>
+    <th>Role</th>
+    <th>Status</th>
+    <th>Account actions</th>
+  </tr>
+</thead>
             <tbody>
-              {
+              {loading ? (
+                <tr>
+                  <td colSpan={6} className="user-management-empty">
+                    Loading users...
+                  </td>
+                </tr>
+              ) : users.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="user-management-empty">
+                    No users found. Try changing your search or filters.
+                  </td>
+                </tr>
+              ) : (
                 users.map((user, index) => {
                   const currentStatus = getUserStatus(user);
                   const id = getUserId(user);
@@ -342,7 +414,9 @@ export default function UserManagement() {
                       </td>
 
                       <td>{user.email || "—"}</td>
-
+                    <td className="user-management-joined-date">
+                    {formatJoinedDate(user.date_joined)}
+</td>
                       <td>
                         <span className="user-management-role">
                           {user.role || "—"}
@@ -350,56 +424,61 @@ export default function UserManagement() {
                       </td>
 
                       <td>
-                        <StatusBadge tone={currentStatus === "active" ? "success" : currentStatus === "suspended" ? "danger" : "neutral"}>{currentStatus}</StatusBadge>
+                        <span
+                          className={`user-management-status status-${currentStatus}`}
+                        >
+                          {currentStatus}
+                        </span>
                       </td>
 
                       <td>
                         <div className="user-management-actions">
                           {currentStatus !== "active" && (
-                            <Button
-                              className="user-action-button"
-                              variant="primary"
+                            <button
+                              type="button"
+                              className="user-action-button action-activate"
                               onClick={() =>
                                 void changeUserStatus(user, "activate")
                               }
                             >
                               <CheckCircle size={15} />
                               Activate
-                            </Button>
+                            </button>
                           )}
 
                           {currentStatus === "active" && (
-                            <Button
-                              className="user-action-button user-action-button--danger-outline"
-                              variant="secondary"
+                            <button
+                              type="button"
+                              className="user-action-button action-deactivate"
                               onClick={() =>
                                 void changeUserStatus(user, "deactivate")
                               }
                             >
                               <Ban size={15} />
                               Deactivate
-                            </Button>
+                            </button>
                           )}
 
                           {currentStatus !== "suspended" && (
-                            <Button
-                              className="user-action-button user-action-button--danger-outline"
-                              variant="secondary"
+                            <button
+                              type="button"
+                              className="user-action-button action-suspend"
                               onClick={() =>
                                 void changeUserStatus(user, "suspend")
                               }
                             >
                               <AlertTriangle size={15} />
                               Suspend
-                            </Button>
+                            </button>
                           )}
                         </div>
                       </td>
                     </tr>
                   );
-                })}
+                })
+              )}
             </tbody>
-        </AdminTable>}
+          </AdminTable>}
 
         <footer className="user-management-pagination">
           <span>
@@ -426,6 +505,19 @@ export default function UserManagement() {
           </div>
         </footer>
       </section>
-    </section>
-  );
+    </main>
+      );
+      function formatJoinedDate(value?: string) {
+  if (!value) return "—";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "—";
+
+  return date.toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
 }

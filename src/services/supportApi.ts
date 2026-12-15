@@ -40,7 +40,7 @@ export interface SupportRequest {
 
 export interface SupportMessage {
   message_id: string;
-  sender_type: string;
+  sender_type: "CUSTOMER" | "VENDOR" | "SUPPORT";
   body: string;
   created_at: string;
 }
@@ -97,10 +97,28 @@ export const supportApi = {
   },
 
   getMessages(
-    requestId: string
+    requestId: string,
+    page = 1,
+    pageSize = 20,
   ): Promise<PaginatedResponse<SupportMessage>> {
     return apiRequest<PaginatedResponse<SupportMessage>>(
-      `${ADMIN_SUPPORT_PATH}${encodeURIComponent(requestId)}/messages/`
+      `${ADMIN_SUPPORT_PATH}${encodeURIComponent(requestId)}/messages/${buildQueryString({
+        page,
+        page_size: pageSize,
+      })}`
+    );
+  },
+
+  sendMessage(
+    requestId: string,
+    body: string,
+  ): Promise<SupportMessage> {
+    return apiRequest<SupportMessage>(
+      `${ADMIN_SUPPORT_PATH}${encodeURIComponent(requestId)}/messages/`,
+      {
+        method: "POST",
+        body: JSON.stringify({ body }),
+      },
     );
   },
 };

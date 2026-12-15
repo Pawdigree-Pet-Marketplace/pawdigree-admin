@@ -346,6 +346,7 @@ export interface ManagedUser extends ApiRecord {
   account_status?: string;
   is_active?: boolean;
   created_at?: string;
+  date_joined?: string;
 }
 
 export interface ManagedUsersPage {

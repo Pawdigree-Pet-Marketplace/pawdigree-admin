@@ -28,10 +28,14 @@ export function confirmAdminPasswordReset(uid: string, token: string, newPasswor
   });
 }
 
-export function changeAdminPassword(currentPassword: string, newPassword: string) {
+export function changeAdminPassword(currentPassword: string, newPassword: string, confirmationPassword: string) {
   return apiRequest<MessageResponse>("/auth/change-password/", {
     method: "POST",
-    body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+    body: JSON.stringify({
+      current_password: currentPassword,
+      new_password: newPassword,
+      confirm_password: confirmationPassword,
+    }),
   });
 }
 

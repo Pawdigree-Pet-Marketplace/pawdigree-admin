@@ -26,15 +26,20 @@ import {
   type VendorApplicationApi,
 } from "../services/adminApi";
 import { ApiError } from "../services/api";
+import { confirmAction } from "../utils/notifications";
 import { AdminPageHeader } from "../components/common/AdminPageHeader";
 import { AdminTable } from "../components/common/AdminTable";
 import { ActionButton } from "../components/common/ActionButton";
 import { Button } from "../components/common/Button";
 import { EmptyState } from "../components/common/EmptyState";
 import { ErrorState } from "../components/common/ErrorState";
-import { LoadingState } from "../components/common/LoadingState";
 import { SearchFilterBar } from "../components/common/SearchFilterBar";
 import { StatusBadge } from "../components/common/StatusBadge";
+import {
+  SkeletonBlock,
+  SkeletonRegion,
+  TableSkeleton,
+} from "../components/common/skeletons";
 
 import "./auth/AdminManagement.css";
 import "./AccountPages.css";
@@ -116,6 +121,7 @@ export function ServiceManagementPage() {
   const [hasPreviousPage, setHasPreviousPage] = useState(false);
 
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [reviewingId, setReviewingId] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -136,6 +142,7 @@ export function ServiceManagementPage() {
   const load = useCallback(
     async (status = activeStatus, pageNumber = page) => {
       setLoading(true);
+      setLoadError(false);
       setError("");
 
       try {
@@ -181,6 +188,7 @@ export function ServiceManagementPage() {
         setHasNextPage(Boolean(servicesResult.next));
         setHasPreviousPage(Boolean(servicesResult.previous));
       } catch (cause) {
+        setLoadError(true);
         setError(
           cause instanceof ApiError
             ? cause.message
@@ -258,30 +266,33 @@ export function ServiceManagementPage() {
     setError("");
     setSuccess("");
   };
+const handleApprove = async (service: AdminService) => {
+  const confirmed = await confirmAction({
+    title: "Approve service?",
+    text: `Are you sure you want to approve "${service.name}"?`,
+    confirmButtonText: "Yes, approve",
+    cancelButtonText: "Cancel",
+  });
 
-  const handleApprove = async (service: AdminService) => {
-    const confirmed = window.confirm(
-      `Are you sure you want to approve "${service.name}"?`,
+  if (!confirmed) return;
+
+  setReviewingId(service.service_id);
+  setError("");
+
+  try {
+    await adminApi.approveService(service.service_id);
+    await load();
+  } catch (cause) {
+    setError(
+      cause instanceof ApiError
+        ? cause.message
+        : "Could not approve this service.",
     );
+  } finally {
+    setReviewingId(null);
+  }
+};
 
-    if (!confirmed) return;
-
-    setReviewingId(service.service_id);
-    setError("");
-
-    try {
-      await adminApi.approveService(service.service_id);
-      await load();
-    } catch (cause) {
-      setError(
-        cause instanceof ApiError
-          ? cause.message
-          : "Could not approve this service.",
-      );
-    } finally {
-      setReviewingId(null);
-    }
-  };
 
   const openRejectModal = (service: AdminService) => {
     setRejectingService(service);
@@ -570,6 +581,8 @@ export function ServiceManagementPage() {
     1,
     Math.ceil(counts[activeStatus] / PAGE_SIZE),
   );
+  const skeletonColumns =
+    6 + (activeStatus === "pending" || activeStatus === "rejected" ? 1 : 0);
 
   return (
     <section className="admin-management-page service-management-page">
@@ -637,7 +650,13 @@ export function ServiceManagementPage() {
             >
               <span>{tab.label}</span>
               <span className="service-tab-count">
-                {counts[tab.value].toLocaleString("en-UG")}
+                {loading ? (
+                  <SkeletonBlock width={24} height={12} />
+                ) : loadError ? (
+                  "—"
+                ) : (
+                  counts[tab.value].toLocaleString("en-UG")
+                )}
               </span>
             </button>
           ))}
@@ -659,8 +678,17 @@ export function ServiceManagementPage() {
         </div>
 
         {loading ? (
-          <LoadingState label={`Loading ${activeStatus} services…`} />
-        ) : filteredServices.length === 0 ? (
+          <SkeletonRegion
+            label={`Loading ${activeStatus} services…`}
+            className="admin-skeleton-region"
+          >
+            <TableSkeleton
+              columns={skeletonColumns}
+              rows={6}
+              minWidth={920}
+            />
+          </SkeletonRegion>
+        ) : loadError ? null : filteredServices.length === 0 ? (
           <EmptyState
             title={
               query
@@ -785,7 +813,7 @@ export function ServiceManagementPage() {
           </AdminTable>
         )}
 
-        {!loading && counts[activeStatus] > 0 && (
+        {!loading && !loadError && counts[activeStatus] > 0 && (
           <div className="service-management-pagination">
             <p>
               Page {page} of {totalPages}
@@ -823,7 +851,7 @@ export function ServiceManagementPage() {
           </div>
         )}
 
-        {!loading && query && (
+        {!loading && !loadError && query && (
           <p className="service-search-note">
             Search filters the services on the current page only.
           </p>
@@ -943,7 +971,21 @@ export function ServiceManagementPage() {
             >
               <div className="service-form-section">
                 <h3>Business and service details</h3>
-
+ <label htmlFor="service-image">Image URL (optional)</label>
+                <input
+                  id="service-image"
+                  type="url"
+                  value={serviceForm.image}
+                  onChange={(event) =>
+                    updateServiceField("image", event.target.value)
+                  }
+                  placeholder="https://example.com/service-image.jpg"
+                  disabled={creating}
+                />
+                <p className="service-form-help">
+                  Enter an image URL if one is available. This field does
+                  not upload a file.
+                </p>
                 <label htmlFor="service-business">
                   Approved Pet Services business *
                 </label>
@@ -1077,21 +1119,7 @@ export function ServiceManagementPage() {
                   </div>
                 </div>
 
-                <label htmlFor="service-image">Image URL (optional)</label>
-                <input
-                  id="service-image"
-                  type="url"
-                  value={serviceForm.image}
-                  onChange={(event) =>
-                    updateServiceField("image", event.target.value)
-                  }
-                  placeholder="https://example.com/service-image.jpg"
-                  disabled={creating}
-                />
-                <p className="service-form-help">
-                  Enter an image URL if one is available. This field does
-                  not upload a file.
-                </p>
+
               </div>
 
               <div className="service-form-section">

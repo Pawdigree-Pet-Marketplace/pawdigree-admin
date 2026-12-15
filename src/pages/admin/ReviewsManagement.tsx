@@ -7,6 +7,7 @@ import {
   type ReportStatus,
 } from "../../services/adminApi";
 import { ApiError } from "../../services/api";
+import { confirmAction } from "../../utils/notifications";
 import { Modal } from "../../components/common/Modal";
 import { FormField } from "../../components/common/FormField";
 import { Button } from "../../components/common/Button";
@@ -384,31 +385,38 @@ export function ReviewsManagement() {
     }
   };
 
-  const dismissReport = (report: Report) => {
-    if (
-      !window.confirm(
-        `Dismiss report #${report.id}? The reported content stays up.`,
-      )
-    )
-      return;
-    void runAction(
-      report.id,
-      () => adminApi.updateReportStatus(report.id, "DISMISSED"),
-      `Report #${report.id} dismissed.`,
-    );
-  };
 
-  const removeReported = (report: Report) => {
-    const label = typeLabel(report.itemType).toLowerCase();
-    if (
-      !window.confirm(
-        `Remove the reported ${label}? This takes it off the platform.`,
-      )
-    )
-      return;
-    setRemovalReason("");
-    setRemoving(report);
-  };
+const dismissReport = async (report: Report) => {
+  const confirmed = await confirmAction({
+    title: "Dismiss this report?",
+    text: `Dismiss report #${report.id}? The reported content stays up.`,
+    confirmButtonText: "Yes, dismiss report",
+  });
+
+  if (!confirmed) return;
+
+  void runAction(
+    report.id,
+    () => adminApi.updateReportStatus(report.id, "DISMISSED"),
+    `Report #${report.id} dismissed.`,
+  );
+};
+
+const removeReported = async (report: Report) => {
+  const label = typeLabel(report.itemType).toLowerCase();
+
+  const confirmed = await confirmAction({
+    title: "Remove reported content?",
+    text: `Remove the reported ${label}? This takes it off the platform.`,
+    confirmButtonText: "Yes, remove it",
+    danger: true,
+  });
+
+  if (!confirmed) return;
+
+  setRemovalReason("");
+  setRemoving(report);
+};
 
   const confirmRemoveReported = () => {
     if (!removing || !removalReason.trim()) return;

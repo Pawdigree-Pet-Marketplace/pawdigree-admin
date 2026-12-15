@@ -6,6 +6,7 @@ import {
   type RawPayment,
 } from "../../services/adminApi";
 import { ApiError } from "../../services/api";
+import { confirmAction } from "../../utils/notifications";
 import "./PaymentsManagement.css";
 
 const PAGE_SIZE = 20;
@@ -248,27 +249,33 @@ export function PaymentsManagement() {
     payment.status !== "REFUNDED" &&
     (payment.status === "REFUND_REQUIRED" || view === "refunds");
 
-  const markRefunded = async (payment: Payment) => {
-    if (
-      !window.confirm(
-        `Mark payment #${payment.id} as refunded? Only do this once the money has been sent back to the customer.`,
-      )
-    )
-      return;
-    setWorkingId(payment.id);
-    setActionError("");
-    setNotice("");
-    try {
-      await adminApi.markPaymentRefunded(payment.id);
-      setNotice(`Payment #${payment.id} was marked as refunded.`);
-      setSelected(null);
-      setReloadKey((key) => key + 1);
-    } catch (cause) {
-      setActionError(messageFor(cause));
-    } finally {
-      setWorkingId(null);
-    }
-  };
+
+const markRefunded = async (payment: Payment) => {
+  const confirmed = await confirmAction({
+    title: "Mark payment as refunded?",
+    text: `Mark payment #${payment.id} as refunded? Only do this once the money has been sent back to the customer.`,
+    confirmButtonText: "Yes, mark as refunded",
+    danger: true,
+  });
+
+  if (!confirmed) return;
+
+  setWorkingId(payment.id);
+  setActionError("");
+  setNotice("");
+
+  try {
+    await adminApi.markPaymentRefunded(payment.id);
+    setNotice(`Payment #${payment.id} was marked as refunded.`);
+    setSelected(null);
+    setReloadKey((key) => key + 1);
+  } catch (cause) {
+    setActionError(messageFor(cause));
+  } finally {
+    setWorkingId(null);
+  }
+};
+
 
   const renderAction = (payment: Payment) =>
     canRefund(payment) ? (

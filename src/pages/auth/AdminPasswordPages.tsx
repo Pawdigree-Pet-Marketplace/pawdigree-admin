@@ -141,7 +141,7 @@ export function ChangeAdminPasswordPage() {
     if (password === currentPassword) { setError("Choose a new password that differs from your current password."); return; }
     setLoading(true);
     try {
-      await changeAdminPassword(currentPassword, password);
+      await changeAdminPassword(currentPassword, password, confirmation);
       clearStoredAdminCredentials();
       navigate("/login", { replace: true, state: { message: "Your password has been changed. Sign in with your new password." } });
     } catch (cause) {
